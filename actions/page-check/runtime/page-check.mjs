@@ -9,7 +9,7 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { scanWords } from './words.mjs';
 import { publicAccess, publicAccessSummary, publicAccessDetails } from './public-access.mjs';
-import { checkLinks, reader } from './links.mjs';
+import { checkLinks, reader, onRoot, onSite } from './links.mjs';
 import { settleScroll } from './settle.mjs';
 import { signature as sig } from './findings.mjs';
 
@@ -37,6 +37,10 @@ const UA = 'MachineRelationsPageCheck/1 (+https://machinerelations.ai)';
 const get = reader(access.forUrl, UA);
 
 // ---------- 1. Which pages: the site's own map, one sample per page type ----------
+// Every host the site answers as: the deployment, the comparison base, and the hosts its own sitemap names.
+// A release check reads two deployment URLs, neither of them the production domain the pages' own URLs (og:image) are on.
+const SITE_HOSTS = new Set();
+const ownHosts = (root) => [root, BASE].filter(Boolean).map((r) => new URL(r).host).concat([...SITE_HOSTS]);
 async function sitemapUrls(root) {
   const seen = new Set(); const urls = [];
   const queue = [`${root}/sitemap.xml`];
@@ -44,19 +48,11 @@ async function sitemapUrls(root) {
     const sm = queue.shift(); if (seen.has(sm)) continue; seen.add(sm);
     const r = await get(sm); if (r.status !== 200) continue;
     const locs = [...r.body.matchAll(/<loc>\s*([^<\s]+)\s*<\/loc>/g)].map((m) => m[1].replace(/&amp;/g, '&'));
+    for (const l of locs) { try { SITE_HOSTS.add(new URL(l).host); } catch { /* a relative loc names no host */ } }
     if (/<sitemapindex/i.test(r.body)) locs.forEach((l) => queue.push(onRoot(l, root)));
     else urls.push(...locs);
   }
   return urls;
-}
-function onRoot(u, root) { try { const x = new URL(u); return root + x.pathname + x.search; } catch { return u; } }
-// The site's own URL moved onto the deployment being read; another host (a CDN, a storage bucket) stays where it is.
-function onSite(u, root) {
-  try {
-    const host = new URL(u).host.replace(/^www\./, '');
-    const own = [root, BASE].filter(Boolean).map((r) => new URL(r).host.replace(/^www\./, ''));
-    return own.includes(host) ? onRoot(u, root) : u;
-  } catch { return onRoot(u, root); }
 }
 function typeOf(p) {
   const segs = p.split('/').filter(Boolean);
@@ -163,7 +159,7 @@ async function machineChecks(root, pages) {
     const ogUrl = og && og[0].match(/content=["']([^"']+)/i)?.[1];
     if (!ogUrl) defects.push({ kind: 'og-image', detail: 'no og:image', where });
     else if (!pg.ogChecked) {
-      const ogAt = onSite(ogUrl.replace(/&amp;/g, '&'), root);
+      const ogAt = onSite(ogUrl.replace(/&amp;/g, '&'), root, ownHosts(root));
       const img = await get(ogAt);
       if (img.status !== 200 || !/image\//.test(img.type)) defects.push({ kind: 'og-image', detail: `og:image answered ${img.status || 'nothing'}`, where });
     }
