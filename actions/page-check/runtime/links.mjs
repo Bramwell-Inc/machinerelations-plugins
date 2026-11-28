@@ -24,6 +24,13 @@ export function reader(forUrl, ua, request = fetch) {
   };
 }
 
+export function onRoot(u, root) { try { const x = new URL(u, root); return root + x.pathname + x.search; } catch { return u; } }
+// A URL on one of the site's own hosts (`own`), moved onto the deployment being read; another host (a CDN, a storage bucket) stays where it is.
+export function onSite(u, root, own) {
+  const bare = (h) => h.replace(/^www\./, '');
+  try { return own.map(bare).includes(bare(new URL(u).host)) ? onRoot(u, root) : u; } catch { return onRoot(u, root); }
+}
+
 // `get` is a reader (above).
 export async function checkLinks(root, pages, { get }) {
   const origin = new URL(root).origin;

@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
-import { checkLinks, reader } from './links.mjs';
+import { checkLinks, reader, onSite } from './links.mjs';
+import fs from 'node:fs';
 
 const root = 'https://preview.example.test';
 const page = (...hrefs) => [{ html: hrefs.map((h) => `<a href="${h}">x</a>`).join('') }];
@@ -48,4 +49,23 @@ test('access headers reach the deployment only, never a site it hands off to', a
   assert.deepEqual(theirs.map((h) => h['x-vercel-trusted-oidc-idp-token']), [undefined]);
   assert.deepEqual(ours.map((h) => h['x-vercel-trusted-oidc-idp-token']), ['oidc-jwt', 'oidc-jwt', 'oidc-jwt']);
   assert.deepEqual([handoff.status, handoff.url, moved.url], [200, gem, `${at}/new`]);
+});
+
+// Site Integrity 46198374517: a release check reads the staged deployment against the previous one, so neither is the
+// production domain. A new page's og:image (https://machinerelations.ai/og/research/<slug>.png) was read from production,
+// where the release it gates had not landed, and answered 404. The sitemap's own host is the site's too.
+test('an og:image on the host the sitemap names is read on the deployment under check', () => {
+  const staged = 'https://mr-staged.vercel.app';
+  const own = ['mr-staged.vercel.app', 'mr-base.vercel.app', 'machinerelations.ai'];
+  assert.equal(onSite('https://machinerelations.ai/og/research/new.png', staged, own), `${staged}/og/research/new.png`);
+  assert.equal(onSite('https://www.machinerelations.ai/og/a.png?v=1', staged, own), `${staged}/og/a.png?v=1`);
+  assert.equal(onSite('https://mr-base.vercel.app/og/a.png', staged, own), `${staged}/og/a.png`);
+  assert.equal(onSite('https://cdn.example.com/og/a.png', staged, own), 'https://cdn.example.com/og/a.png');
+  assert.equal(onSite('/og/a.png', staged, own), `${staged}/og/a.png`);
+});
+
+test('the checker counts the sitemap hosts as its own when it reads og:image', () => {
+  const checker = fs.readFileSync(new URL('./page-check.mjs', import.meta.url), 'utf8');
+  assert.match(checker, /SITE_HOSTS\.add\(new URL\(l\)\.host\)/);
+  assert.match(checker, /onSite\(ogUrl[^)]*\), root, ownHosts\(root\)\)/);
 });
