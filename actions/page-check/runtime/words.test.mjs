@@ -75,3 +75,15 @@ test('undefined as an English object complement is not a leaked field', () => {
     'Cited by null sources.',
   ]) assert.equal(kinds(text).length, 1, text);
 });
+
+// A site's own words, quoted on a domain page, are not our placeholders, numeric leaks or miscounts.
+test('quoted third-party copy is not a placeholder, a leak or a miscount', () => {
+  assert.deepEqual(kinds('Renting, crédito empresarial y envío a todo el país. Todo incluido.'), []);
+  assert.deepEqual(kinds('Which AI Engines Cite Infinity Warehouse? Infinity Warehouse, The house of infinite gift.'), []);
+  assert.deepEqual(kinds('done with you through 1:1 intensives and group coaching'), []);
+  assert.deepEqual(kinds('Pricing: TODO'), ['placeholder:TODO']);
+  assert.deepEqual(kinds('Release date TBD. FIXME later.'), ['placeholder:TBD', 'placeholder:FIXME']);
+  assert.deepEqual(kinds('Lorem ipsum dolor sit amet'), ['placeholder:Lorem ipsum']);
+  assert.deepEqual(kinds('The rate is Infinity.'), ['raw-value:Infinity']);
+  assert.deepEqual(kinds('Seen in 1 answers'), ['bad-plural:1 answers']);
+});
