@@ -1,0 +1,22 @@
+name: Auto-merge
+
+# Merges Dependabot's patch and minor updates once every status and check on the
+# exact head commit is green (package). A major waits for a seat. The
+# rules live in the shared workflow every Bramwell and AuthorityTech repo uses;
+# without it, a security fix here had no merger.
+on:
+  # The reusable workflow never checks out or executes pull-request code. The
+  # target event gives GitHub's token the write permission needed to merge.
+  pull_request_target:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: write
+  pull-requests: write
+  actions: read
+  checks: read
+  statuses: read
+
+jobs:
+  automerge:
+    uses: AuthorityTech/.github/.github/workflows/dependabot-automerge.yml@main
