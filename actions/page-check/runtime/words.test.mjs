@@ -75,3 +75,10 @@ test('undefined as an English object complement is not a leaked field', () => {
     'Cited by null sources.',
   ]) assert.equal(kinds(text).length, 1, text);
 });
+
+// Spanish and Portuguese "todo" (all, every) is a word, not a TODO marker; the markers are written in capitals.
+test('todo in another language is not placeholder copy', () => {
+  assert.deepEqual(kinds('Renting, crédito empresarial y envío a todo el país. Tudo o que precisa.'), []);
+  assert.deepEqual(kinds('Pricing: TODO. Launch date TBD. FIXME before ship.'), ['placeholder:TODO', 'placeholder:TBD', 'placeholder:FIXME']);
+  assert.deepEqual(kinds('Lorem ipsum dolor sit amet, Placeholder text here.'), ['placeholder:Lorem ipsum', 'placeholder:Placeholder text']);
+});

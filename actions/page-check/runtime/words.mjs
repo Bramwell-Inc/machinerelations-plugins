@@ -31,7 +31,8 @@ export const RULES = [
   { kind: 'bad-plural', hard: false, re: /\b(0|[2-9]|\d{2,}) (answer|source|citation|result|page|item|run|post|study|engine|domain|question|mention)\b(?![s-])/g, why: 'many of something written as singular' },
   { kind: 'zero-rate', hard: false, re: /(?<![\d.])0\.0+%/g, why: 'a rate shown as zero; if it is not zero, say "under 0.01%"' },
   { kind: 'domain-case', hard: false, re: /\b[A-Z][a-z0-9-]{1,30}\.(com|io|ai|org|net|co)\b/g, why: 'a web address with a capital letter (fine only if it is a brand name)' },
-  { kind: 'placeholder', hard: true, re: /\b(lorem ipsum|TODO|FIXME|TBD|placeholder text)\b/gi, why: 'placeholder copy' },
+  // Markers are capitals ("todo" is Spanish and Portuguese for "all"); the phrases match in any case.
+  { kind: 'placeholder', hard: true, re: /\b(?:TODO|FIXME|TBD|(?:[Ll]orem [Ii]psum|[Pp]laceholder [Tt]ext))\b/g, why: 'placeholder copy' },
 ];
 
 export function scanWords(text) {
