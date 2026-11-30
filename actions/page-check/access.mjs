@@ -4,6 +4,7 @@
 // once GitHub Actions of its org is a Trusted Source for previews. An automation bypass secret, a cookie or a
 // share link also work, from the environment. Headers go only to the preview's own host, never to third parties.
 const { ACTIONS_ID_TOKEN_REQUEST_URL: REQ_URL, ACTIONS_ID_TOKEN_REQUEST_TOKEN: REQ_TOKEN, GITHUB_REPOSITORY_OWNER: OWNER } = process.env;
+const REDIRECT = new Set([301, 302, 303, 307, 308]);
 let cached = { token: '', at: 0 };
 
 async function oidc() {
@@ -17,7 +18,7 @@ async function oidc() {
 }
 
 export function previewAccess({ previewUrl, bypass = '', cookie = '' }) {
-  const host = new URL(previewUrl).host;
+  const { host, origin } = new URL(previewUrl);
   const fixed = {};
   if (bypass) Object.assign(fixed, { 'x-vercel-protection-bypass': bypass, 'x-vercel-set-bypass-cookie': 'true' });
   if (cookie) fixed.cookie = cookie;
@@ -29,9 +30,10 @@ export function previewAccess({ previewUrl, bypass = '', cookie = '' }) {
   };
   // Playwright: add the headers to preview requests only. Routing turns off the browser cache, so only
   // contexts that load the preview and have something to send get it; production renders stay untouched.
-  // continue() would carry the headers across redirects, to whatever site a link or image hands off to, so a preview
-  // request is fetched here without following them: the browser follows a redirect itself, as a new request that
-  // gets only its own host's headers. The page's own waits still time it, as they did with continue().
+  // continue() would carry the headers across redirects to another site; fulfilling a 3xx instead lets Chromium
+  // follow it without re-entering ctx.route, which drops the headers on same-origin redirects too (such as
+  // trailingSlash: true 308s). Follow same-origin redirects here with maxRedirects: 0 and hand any cross-origin
+  // redirect back to the browser without preview headers.
   const sends = () => !!(REQ_URL || fixed['x-vercel-protection-bypass'] || fixed.cookie);
   const attach = async (ctx, root) => {
     if (!sends() || new URL(root).host !== host) return;
@@ -39,9 +41,33 @@ export function previewAccess({ previewUrl, bypass = '', cookie = '' }) {
     // left to answer, and a handler that rejected would end the whole check unjudged.
     await ctx.route('**/*', async (route) => {
       const req = route.request();
-      const extra = await forUrl(req.url());
-      if (!Object.keys(extra).length) return route.continue().catch(() => {});
-      const response = await route.fetch({ headers: { ...req.headers(), ...extra }, maxRedirects: 0, timeout: 0 }).catch(() => null);
+      let at = req.url();
+      const firstExtra = await forUrl(at);
+      if (!Object.keys(firstExtra).length) return route.continue().catch(() => {});
+      let baseHeaders = req.headers();
+      let method = req.method?.();
+      let response = null;
+      for (let hop = 0; hop < 10; hop += 1) {
+        const extra = hop === 0 ? firstExtra : await forUrl(at);
+        const opts = { headers: { ...baseHeaders, ...extra }, maxRedirects: 0, timeout: 0 };
+        if (hop > 0) opts.url = at;
+        if (method && method !== req.method?.()) opts.method = method;
+        response = await route.fetch(opts).catch(() => null);
+        if (!response) break;
+        const status = response.status?.();
+        const hdrs = response.headers?.() || {};
+        const location = REDIRECT.has(status) ? (hdrs.location || hdrs.Location || '') : '';
+        if (!location) break;
+        let next = '';
+        try { next = new URL(location, at).href; } catch { break; }
+        if (new URL(next).origin !== origin) break;
+        if (status === 303 || ((status === 301 || status === 302) && method === 'POST')) {
+          method = 'GET';
+          baseHeaders = Object.fromEntries(Object.entries(baseHeaders).filter(([k]) => !/^(content-type|content-length)$/i.test(k)));
+        }
+        await response.dispose?.().catch(() => {});
+        at = next;
+      }
       return (response ? route.fulfill({ response }) : route.abort()).catch(() => {});
     });
   };
