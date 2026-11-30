@@ -19,7 +19,8 @@ export const RULES = [
   { kind: 'raw-value', hard: true, re: /\[object (Object|Promise|Array)\]/g, why: 'an object printed as text' },
   { kind: 'raw-value', hard: true, re: /\{\{[^}]{1,40}\}\}|\$\{[^}]{1,40}\}/g, why: 'an unfilled template slot' },
   { kind: 'raw-value', hard: true, re: /(?<![\w.])(-?Infinity)(?![\w])/g,
-    test: (m, text) => m[0] !== 'Infinity' || !/^ (?:Partners|Capital|Ventures|Labs|Technologies|Group|Fund)\b/.test(text.slice(m.index + m[0].length)),
+    // "Infinity Warehouse", "Zero Infinity Partners": a capitalised word after it makes it a name.
+    test: (m, text) => m[0] !== 'Infinity' || !/^ [A-Z]/.test(text.slice(m.index + m[0].length)),
     why: 'a division by zero printed, not an investor or company name' },
   { kind: 'raw-id', hard: true, re: /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi, why: 'an internal id shown to people' },
   // Versioned internal ids ("mri_score_v2.1+2026-11-05+66c5…") and status codes ("release_unavailable") are machinery.
@@ -27,11 +28,12 @@ export const RULES = [
   // Other snake_case can be a real term ("utm_source", a documented API field): a note, not a block.
   { kind: 'raw-id', hard: false, re: /\b[a-z][a-z0-9]*(?:_[a-z0-9]+)+\b/g, why: 'looks like an internal name; fine if the page is about that name' },
   { kind: 'raw-id', hard: false, re: /\b(?=[0-9a-f]*\d)(?=[0-9a-f]*[a-f])[0-9a-f]{12,40}\b/g, why: 'looks like a hash or internal id' },
-  { kind: 'bad-plural', hard: true, re: /(?<![\d.,#-])\b1 ([a-z]{3,}s)\b/g, test: (m, text) => !PLURAL_OK.test(m[1]) && !LABEL_BEFORE.test(text.slice(Math.max(0, m.index - 16), m.index)) && !NAME_BEFORE(text.slice(Math.max(0, m.index - 30), m.index)), why: 'one of something written as plural' },
+  { kind: 'bad-plural', hard: true, re: /(?<![\d.,#:-])\b1 ([a-z]{3,}s)\b/g, test: (m, text) => !PLURAL_OK.test(m[1]) && !LABEL_BEFORE.test(text.slice(Math.max(0, m.index - 16), m.index)) && !NAME_BEFORE(text.slice(Math.max(0, m.index - 30), m.index)), why: 'one of something written as plural' },
   { kind: 'bad-plural', hard: false, re: /\b(0|[2-9]|\d{2,}) (answer|source|citation|result|page|item|run|post|study|engine|domain|question|mention)\b(?![s-])/g, why: 'many of something written as singular' },
   { kind: 'zero-rate', hard: false, re: /(?<![\d.])0\.0+%/g, why: 'a rate shown as zero; if it is not zero, say "under 0.01%"' },
   { kind: 'domain-case', hard: false, re: /\b[A-Z][a-z0-9-]{1,30}\.(com|io|ai|org|net|co)\b/g, why: 'a web address with a capital letter (fine only if it is a brand name)' },
-  { kind: 'placeholder', hard: true, re: /\b(lorem ipsum|TODO|FIXME|TBD|placeholder text)\b/gi, why: 'placeholder copy' },
+  // Markers are written in capitals; lowercase "todo" is Spanish and Portuguese for "all" ("envío a todo el país").
+  { kind: 'placeholder', hard: true, re: /\b(TODO|FIXME|TBD)\b|\b(lorem ipsum|placeholder text)\b/gi, test: (m) => !m[1] || m[1] === m[1].toUpperCase(), why: 'placeholder copy' },
 ];
 
 export function scanWords(text) {
