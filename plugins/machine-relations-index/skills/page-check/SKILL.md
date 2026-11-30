@@ -18,7 +18,7 @@ This installed skill does not contain the checker. The checker is public source 
 ```bash
 cd actions/page-check/runtime
 npm ci --no-audit --no-fund
-npx playwright@1.49.1 install chromium
+npx playwright@1.55.1 install chromium
 node page-check.mjs --url <preview or site URL> --base <production URL> --out page-check-report
 ```
 

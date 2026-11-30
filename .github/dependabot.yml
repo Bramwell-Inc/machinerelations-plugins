@@ -1,0 +1,21 @@
+version: 2
+
+updates:
+  # The page-check runtime every org PR installs (actions/page-check@main).
+  - package-ecosystem: npm
+    directory: /actions/page-check/runtime
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: America/Chicago
+    # Security updates stay enabled in repository settings. Keep routine
+    # version churn out of the PR queue.
+    open-pull-requests-limit: 0
+    groups:
+      # One security PR for every patch and minor fix, merged by
+      # dependabot-automerge.yml once its checks pass. Majors wait for a seat.
+      security-patch-minor:
+        applies-to: security-updates
+        patterns: ["*"]
+        update-types: [patch, minor]
