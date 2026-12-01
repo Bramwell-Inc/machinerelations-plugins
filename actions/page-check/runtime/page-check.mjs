@@ -178,7 +178,14 @@ async function launch() {
   const opts = { headless: true };
   if (process.env.CHROMIUM_PATH) opts.executablePath = process.env.CHROMIUM_PATH;
   else { try { const sc = (await import('@sparticuz/chromium')).default; opts.executablePath = await sc.executablePath(); opts.args = sc.args.filter((a) => !['--single-process', '--no-zygote'].includes(a)); } catch { /* use Playwright's own browser */ } }
-  return chromium.launch(opts);
+  try { return await chromium.launch(opts); } catch (e) {
+    // A new runner OS can outrun the pinned Playwright: on 2026-11-30 ubuntu-latest became 26.04, Playwright 1.55.1
+    // could not install its browser there, and every PR on every property merged "not judged". The runner image
+    // ships Google Chrome, so read the pages with it rather than read none.
+    if (opts.executablePath || !/Executable doesn't exist/.test(String(e && e.message))) throw e;
+    console.warn("page-check: Playwright's browser is missing; launching the runner's Chrome");
+    return chromium.launch({ ...opts, channel: 'chrome' });
+  }
 }
 
 async function renderAll(browser, root, pages, { shots = true } = {}) {
