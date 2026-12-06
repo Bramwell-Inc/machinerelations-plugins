@@ -217,7 +217,14 @@ async function renderAll(browser, root, pages, { shots = true } = {}) {
         if (v.name === 'wide') {
           const text = await page.evaluate(() => { const c = document.body.cloneNode(true); c.querySelectorAll('pre,script,style,noscript,[aria-hidden=true]').forEach((n) => n.remove()); c.querySelectorAll('code,kbd,samp').forEach((n) => n.replaceWith('`code`')); document.body.appendChild(c); c.style.cssText = 'position:absolute;left:-99999px;top:0;width:1200px'; const t = c.innerText; c.remove(); return t; });
           for (const w of scanWords(text)) (w.hard ? r.defects : r.notes).push({ kind: w.kind, detail: `"${w.match}": ${w.why} … ${w.context}` });
-          const ax = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).disableRules(['region', 'color-contrast']).analyze().catch(() => null);
+          // A cross-origin frame (an embedded YouTube player) is another site's document: its markup is not the site's to
+          // fix, so axe judges the frame element and not what loads inside it. The frame still needs its own name.
+          const foreignFrames = await page.evaluate(() => [...document.querySelectorAll('iframe[src]')].filter((f) => { try { return new URL(f.src, location.href).origin !== location.origin; } catch { return false; } }).map((f) => { f.setAttribute('data-page-check-foreign-frame', ''); return { src: f.src, title: (f.getAttribute('title') || f.getAttribute('aria-label') || '').trim() }; }));
+          let axe = new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).disableRules(['region', 'color-contrast']);
+          if (foreignFrames.length) axe = axe.exclude('iframe[data-page-check-foreign-frame]');
+          const ax = await axe.analyze().catch(() => null);
+          const untitled = foreignFrames.filter((f) => !f.title);
+          if (untitled.length) r.defects.push({ kind: 'a11y:frame-title', detail: `Frames must have an accessible name (${untitled.length})`, where: `iframe[src="${untitled[0].src}"]` });
           for (const vi of ax?.violations || []) (['critical', 'serious'].includes(vi.impact) ? r.defects : r.notes).push({ kind: `a11y:${vi.id}`, detail: `${vi.help} (${vi.nodes.length})`, where: vi.nodes[0]?.target?.join(' ') });
           // Generated images: every same-site SVG is opened on its own and its text measured against its box.
           const svgs = await page.evaluate((origin) => [...document.images].map((i) => i.currentSrc || i.src).filter((s) => s.startsWith(origin) && /\.svg(\?|$)|\/badge|\/embed/.test(s)), new URL(root).origin);
