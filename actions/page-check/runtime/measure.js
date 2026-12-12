@@ -193,10 +193,25 @@
     const compact = targets.filter(({ el, r }) => el.matches('button, select, [role=tab], [role=button], input:not([type=checkbox],[type=radio],[type=hidden])') &&
       !el.disabled && (r.rt - r.l < 43.99 || r.b - r.t < 43.99));
     if (compact.length) add(out.notes, 'touch-44', `${compact.length} control(s) below 44px on a phone`, compact[0].el);
-    for (const table of document.querySelectorAll('main table')) {
-      if (!isVis(table) || table.getBoundingClientRect().width <= W) continue;
-      add(out.notes, 'wide-table', 'Some values need horizontal scrolling on a phone', table);
-      break;
+    // A 366px table can lose the last column inside a 342px article on
+    // a 390px phone. Measure the actual scrolling or clipping box.
+    const tables = [...document.querySelectorAll('main table, article table')];
+    for (const [index, table] of tables.entries()) {
+      if (!isVis(table)) continue;
+      const rect = table.getBoundingClientRect();
+      for (let box = table; box && box !== document.body; box = box.parentElement) {
+        const ox = getComputedStyle(box).overflowX;
+        if (ox === 'visible' || !box.clientWidth) continue;
+        const edge = box.getBoundingClientRect().left + box.clientLeft;
+        const outside = box === table ? box.scrollWidth - box.clientWidth
+          : Math.max(edge - rect.left, rect.right - edge - box.clientWidth);
+        if (outside <= 2) continue;
+        const clipped = ox === 'hidden' || ox === 'clip';
+        add(clipped ? out.defects : out.notes, clipped ? 'clipped-table' : 'wide-table',
+          clipped ? 'A column is cut off with no horizontal scroll' : 'Some values need horizontal scrolling on a phone', table);
+        if (out.tableIndex == null || clipped) out.tableIndex = index;
+        break;
+      }
     }
   }
 

@@ -289,6 +289,16 @@ async function renderAll(browser, root, pages, { shots = true } = {}) {
         }
         if (errors.length) r.notes.push({ kind: 'script-error', detail: errors.slice(0, 2).join(' | ') });
         if (shots) { const f = `${slug(pg.path)}--${v.name}.png`; await page.screenshot({ path: path.join(OUT, 'shots', f), fullPage: false }); r.shot = f; }
+        if (shots && m.tableIndex != null) {
+          const table = page.locator('main table, article table').nth(m.tableIndex);
+          if (await table.count()) {
+            const top = await page.evaluate(() => scrollY);
+            await table.evaluate(el => scrollTo({ top: scrollY + el.getBoundingClientRect().top - 96, behavior: 'instant' }));
+            r.tableShot = slug(pg.path) + '--' + v.name + '--table.png';
+            await page.screenshot({ path: path.join(OUT, 'shots', r.tableShot) });
+            await page.evaluate(y => scrollTo({ top: y, behavior: 'instant' }), top);
+          }
+        }
         if (task && new URL(page.url()).origin === new URL(root).origin && res?.ok()) {
           await exercise(page, task, r);
           if (shots) {
@@ -391,7 +401,7 @@ if (BASE) {
 await browser.close();
 
 const hard = [];
-for (const r of rendered) for (const d of r.defects) hard.push({ ...d, path: r.path, type: r.type, view: r.view, shot: r.shot, known: baseSigs ? baseSigs.has(sig(d, r)) : false });
+for (const r of rendered) for (const d of r.defects) hard.push({ ...d, path: r.path, type: r.type, view: r.view, shot: d.kind === 'clipped-table' ? r.tableShot || r.shot : r.shot, known: baseSigs ? baseSigs.has(sig(d, r)) : false });
 // A raw value already printed on production is that page's old problem, not this change's.
 for (const d of sweepDefects) if (!rendered.some((r) => r.path === d.where && r.defects.some((x) => x.detail === d.detail))) hard.push({ ...d, path: d.where, type: typeOf(d.where), view: 'html', known: baseSigs ? baseSweepSigs.has(`${d.where}|${d.sweepMatch}`) : false });
 for (const d of [...machine.defects, ...linkCheck.defects]) hard.push({ ...d, path: d.where, type: 'machine', view: 'machine', known: baseSigs ? baseSigs.has(sig(d)) : false });
@@ -420,7 +430,7 @@ const blocking = hard.filter((d) => !d.known);
 // Public production reads never use the protected-preview access module.
 const productionAccess = await publicAccess(BASE, picks);
 const seconds = Math.round((Date.now() - t0) / 1000);
-const evidence = rendered.map(({ path, view, lab, shot, task }) => ({ path, view, lab, shot, task }));
+const evidence = rendered.map(({ path, view, lab, shot, tableShot, task }) => ({ path, view, lab, shot, tableShot, task }));
 const report = { editorial, evidence, productionAccess, url: URL0, base: BASE || null, seconds, urlCount, typeCount, swept: swept.size, changed: new Set([...changed, ...editorial]).size, sampled: picks.length, renders: rendered.length, linksChecked: linkCheck.checked, blocking, known: hard.filter((d) => d.known), notes };
 fs.writeFileSync(path.join(OUT, 'report.json'), JSON.stringify(report, null, 2));
 
