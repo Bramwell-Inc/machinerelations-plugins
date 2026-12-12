@@ -14,6 +14,7 @@ import { settleScroll } from './settle.mjs';
 import { signature as sig } from './findings.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
+import { editorialPaths, observePaint, exercise, taskFor, taskPaths } from './craft.mjs';
 const MEASURE = fs.readFileSync(path.join(HERE, 'measure.js'), 'utf8');
 const args = Object.fromEntries(process.argv.slice(2).reduce((acc, a, i, all) => (a.startsWith('--') ? [...acc, [a.slice(2), all[i + 1]?.startsWith('--') || all[i + 1] === undefined ? 'true' : all[i + 1]]] : acc), []));
 const URL0 = (args.url || process.env.PAGE_CHECK_URL || '').replace(/\/$/, '');
@@ -200,6 +201,8 @@ async function renderAll(browser, root, pages, { shots = true } = {}) {
       await access.attach(ctx, root);
       const page = await ctx.newPage();
       const errors = [];
+      const task = ['phone', 'wide'].includes(v.name) && taskFor(host, pg.path);
+      if (shots) await page.addInitScript(observePaint);
       page.on('pageerror', (e) => errors.push(String(e.message).slice(0, 160)));
       const r = { path: pg.path, type: pg.type, view: v.name, defects: [], notes: [] };
       try {
@@ -207,6 +210,11 @@ async function renderAll(browser, root, pages, { shots = true } = {}) {
         if (!res || res.status() >= 400) r.defects.push({ kind: 'http', detail: `page answered ${res ? res.status() : 'nothing'}` });
         if (v.name === 'wide' && !pg.html) pg.html = await page.content();
         await page.evaluate(() => document.fonts && document.fonts.ready);
+        if (shots) {
+          r.lab = await page.evaluate(() => window.__pageCheckLab);
+          if (r.lab?.lcpMs > 2500) r.notes.push({ kind: 'lab-lcp', detail: 'Largest content painted after ' + r.lab.lcpMs + 'ms in this run' });
+          if (r.lab?.cls > 0.1) r.notes.push({ kind: 'lab-cls', detail: 'Layout shift of ' + r.lab.cls.toFixed(3) + ' before scrolling' });
+        }
         // Lazy content: scroll through once, then back to the top, instantly (settle.mjs).
         await page.evaluate(settleScroll);
         await page.waitForTimeout(300);
@@ -281,6 +289,15 @@ async function renderAll(browser, root, pages, { shots = true } = {}) {
         }
         if (errors.length) r.notes.push({ kind: 'script-error', detail: errors.slice(0, 2).join(' | ') });
         if (shots) { const f = `${slug(pg.path)}--${v.name}.png`; await page.screenshot({ path: path.join(OUT, 'shots', f), fullPage: false }); r.shot = f; }
+        if (task && new URL(page.url()).origin === new URL(root).origin && res?.ok()) {
+          await exercise(page, task, r);
+          if (shots) {
+            r.task.shot = slug(pg.path) + '--' + v.name + '--after.png';
+            await page.screenshot({ path: path.join(OUT, 'shots', r.task.shot), fullPage: false });
+            if (r.lab) r.lab.eventMs = await page.evaluate(() => window.__pageCheckLab?.eventMs ?? null);
+            if (r.lab?.eventMs > 200) r.notes.push({ kind: 'lab-event', detail: r.task.name + ' had a ' + r.lab.eventMs + 'ms interaction event' });
+          }
+        }
       } catch (e) {
         r.defects.push({ kind: 'render', detail: `could not render: ${String(e.message || e).slice(0, 160)}` });
       }
@@ -332,13 +349,22 @@ const t0 = Date.now();
 const urls = await sitemapUrls(URL0);
 const groups = groupPaths(urls);
 const urlCount = urls.length; const typeCount = groups.size;
+const eventPath = process.env.GITHUB_EVENT_PATH;
+const body = eventPath && process.env.GITHUB_EVENT_NAME === 'pull_request'
+  ? JSON.parse(fs.readFileSync(eventPath, 'utf8')).pull_request?.body : '';
+const site = BASE || [...SITE_HOSTS].map(host => 'https://' + host)[0];
+const host = site ? new URL(site).hostname : '';
+const editorial = editorialPaths(body, site);
 const changed = changedPaths(groups);
 // Every page type gets read; big types get more pages, up to SWEEP pages in all.
 const SWEEP = Number(args.sweep || 1500);
 const total = [...groups.values()].reduce((n, g) => n + g.length, 0) || 1;
-const sweepList = [...new Set([...changed, ...[...groups.values()].flatMap((g) => spread(g, Math.max(Math.min(g.length, 8), Math.floor((SWEEP * g.length) / total))))])];
+const sweepList = [...new Set([...editorial, ...changed, ...[...groups.values()].flatMap((g) => spread(g, Math.max(Math.min(g.length, 8), Math.floor((SWEEP * g.length) / total))))])];
 const swept = await sweep(URL0, sweepList);
-let picks = urlCount ? samplePaths(groups, swept, changed) : [{ path: '/', type: '/' }];
+const picks = samplePaths(groups, swept, changed);
+for (const route of [...editorial, ...taskPaths(host, groups)]) {
+  if (!picks.some(p => p.path === route)) picks.push({ path: route, type: typeOf(route) });
+}
 const sweepDefects = [];
 for (const [p, s] of swept) for (const w of s.words) sweepDefects.push({ kind: w.kind, detail: `"${w.match}": ${w.why} … ${w.context}`, where: p, sweepMatch: w.match });
 const browser = await launch();
@@ -394,7 +420,8 @@ const blocking = hard.filter((d) => !d.known);
 // Public production reads never use the protected-preview access module.
 const productionAccess = await publicAccess(BASE, picks);
 const seconds = Math.round((Date.now() - t0) / 1000);
-const report = { productionAccess, url: URL0, base: BASE || null, seconds, urlCount, typeCount, swept: swept.size, changed: changed.length, sampled: picks.length, renders: rendered.length, linksChecked: linkCheck.checked, blocking, known: hard.filter((d) => d.known), notes };
+const evidence = rendered.map(({ path, view, lab, shot, task }) => ({ path, view, lab, shot, task }));
+const report = { editorial, evidence, productionAccess, url: URL0, base: BASE || null, seconds, urlCount, typeCount, swept: swept.size, changed: new Set([...changed, ...editorial]).size, sampled: picks.length, renders: rendered.length, linksChecked: linkCheck.checked, blocking, known: hard.filter((d) => d.known), notes };
 fs.writeFileSync(path.join(OUT, 'report.json'), JSON.stringify(report, null, 2));
 
 // Markdown for the pull request: what blocks, grouped so one template bug reads as one line.
@@ -407,6 +434,12 @@ const lines = [];
 lines.push(blocking.length ? `**Page check: blocking.** ${group(blocking).length} problem(s) this change adds. Fix these before merging.` : `**Page check: clean.** ${swept.size} pages read, ${picks.length} rendered across ${typeCount} page types (${rendered.length} renders), ${linkCheck.checked} links, in ${seconds}s.`);
 lines.push('', publicAccessSummary(productionAccess));
 lines.push(...publicAccessDetails(productionAccess));
+const exercised = evidence.filter(e => e.task);
+if (editorial.length) {
+  const complete = editorial.filter(p => VIEWS.every(v => evidence.some(e => e.path === p && e.view === v.name && e.shot)));
+  lines.push('', 'Guarded publication routes captured at all five views: ' + complete.length + ' of ' + editorial.length + '.');
+}
+if (exercised.length) lines.push('', 'Reader tasks passed in ' + exercised.filter(e => e.task.passed).length + ' of ' + exercised.length + ' runs. Before and after images and lab timings are in the report artifact.');
 for (const d of group(blocking).slice(0, 25)) lines.push(`- **${d.kind}** on \`${[...d.paths][0] || '/'}\`${d.paths.size > 1 ? ` and ${d.paths.size - 1} more page(s)` : ''} (${[...d.views].join(', ')}): ${d.detail}${d.where ? ` at \`${String(d.where).slice(0, 120)}\`` : ''}`);
 const known = group(hard.filter((d) => d.known));
 if (known.length) { lines.push('', `<details><summary>${known.length} problem(s) production already has (not blocking)</summary>`, ''); for (const d of known.slice(0, 30)) lines.push(`- ${d.kind} on \`${[...d.paths][0] || '/'}\` (${[...d.views].join(', ')}): ${d.detail}`); lines.push('', '</details>'); }

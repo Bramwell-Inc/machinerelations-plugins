@@ -189,6 +189,17 @@
   }
   if (smallTargets.length) add(out.defects, 'small-target', `${smallTargets.length} tap target(s) under 24px with a neighbour too close`, smallTargets[0]);
 
+  if (W <= 430) {
+    const compact = targets.filter(({ el, r }) => el.matches('button, select, [role=tab], [role=button], input:not([type=checkbox],[type=radio],[type=hidden])') &&
+      !el.disabled && (r.rt - r.l < 43.99 || r.b - r.t < 43.99));
+    if (compact.length) add(out.notes, 'touch-44', `${compact.length} control(s) below 44px on a phone`, compact[0].el);
+    for (const table of document.querySelectorAll('main table')) {
+      if (!isVis(table) || table.getBoundingClientRect().width <= W) continue;
+      add(out.notes, 'wide-table', 'Some values need horizontal scrolling on a phone', table);
+      break;
+    }
+  }
+
   // 7. Broken images.
   for (const img of document.images) {
     if (img.complete && img.naturalWidth === 0 && img.getAttribute('src') && isVis(img) && img.loading !== 'lazy') add(out.defects, 'broken-image', img.currentSrc || img.src, img);
