@@ -1,0 +1,32 @@
+# @bramwell/craft: build, test and package the shared craft layer. The tarball every property vendors is
+# the artifact of this run on main; a tagged craft-v<version> release carries it for `gh release download`.
+name: Craft package
+on:
+  push:
+    branches: [main]
+    paths: ['packages/craft/**', '.github/workflows/craft.yml']
+  pull_request:
+    paths: ['packages/craft/**', '.github/workflows/craft.yml']
+permissions:
+  contents: read
+jobs:
+  craft:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: packages/craft
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: packages/craft/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npm test
+      - run: npm pack --pack-destination ../../dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bramwell-craft
+          path: dist/*.tgz
+          if-no-files-found: error

@@ -1,0 +1,102 @@
+# @bramwell/craft
+
+The craft layer every Bramwell and AuthorityTech property shares. One stylesheet of semantic hooks, a Markdown-to-React article renderer with visual blocks, server-rendered chart primitives, a share-card kit for satori, and a motion layer that respects `prefers-reduced-motion`. No Next.js dependency: it runs in a server component, a Vite app and a build script alike.
+
+Vendored like `@editorialkit/schema`: copy `bramwell-craft-<version>.tgz` into the site's `packages/` and point `package.json` at it.
+
+```json
+"@bramwell/craft": "file:packages/bramwell-craft-0.1.0.tgz"
+```
+
+## Adopt in three steps
+
+1. **Map the hooks once.** Components read only `--craft-*` custom properties. Set them from the site's own tokens, in both schemes, next to where the site defines colour:
+
+   ```css
+   @import "@bramwell/craft/craft.css";
+   :root { --craft-bg: hsl(var(--background)); --craft-fg: hsl(var(--foreground)); --craft-accent: hsl(var(--gold)); --craft-font-display: var(--font-lora); --craft-font-mono: var(--font-mono); }
+   .dark { --craft-bg: hsl(var(--background)); /* the dark values */ }
+   ```
+
+   The hooks: `bg surface surface-2 fg fg-2 fg-3 line line-strong accent accent-ink pos neg warn font-display font-body font-mono radius`. Dark follows the system unless `html[data-theme]` or `html.dark/.light` pins it; `themeScript()` in `<head>` applies a stored choice before paint and `ThemeToggle` (from `@bramwell/craft/client`) changes it.
+
+2. **Render Markdown with the renderer.**
+
+   ```tsx
+   import { Article, renderArticle } from "@bramwell/craft/article";
+   export default async function Post({ markdown }) {
+     return <Article>{await renderArticle(markdown, { components: { a: SmartLink } })}</Article>;
+   }
+   ```
+
+   Every GFM table becomes a `DataTable` (sticky header, mono numerics, phone card collapse). A lone image with a title becomes a numbered `Figure`. Headings get ids.
+
+3. **Serve the Markdown twin through `toPlainMarkdown(markdown)`** so the machine reads prose, not directive fences. Only the directive spans change; every other byte of the source is kept.
+
+## The authoring contract
+
+Articles stay Markdown. Five fenced directives add visual blocks; any other `:word` is left as text.
+
+```markdown
+:::callout{kind="insight" title="What this means"}
+Citation share is a rate, not a count.
+:::
+
+:::pullquote{by="Jaxon Parrott" role="Founder"}
+Be the source the machine quotes.
+:::
+
+:::figure{src="/images/engines.png" alt="Six engines' citation rates" wide}
+Caption with *markdown*. Leave the body empty for no caption.
+:::
+
+:::chart{type="bars" unit="%" title="Cited sources, Dec 2026" ranked}
+| Source | Rate |
+| --- | --- |
+| [reddit.com](/index/domains/reddit.com) | 6.20 |
+| wikipedia.org | 4.10 |
+
+Share of observed runs citing the domain.
+:::
+
+:::stat{value="57 of 688" label="funded AI startups cited by name" delta="+3"}
+
+:::stats
+| Value | Label | Delta |
+| --- | --- | --- |
+| 57 of 688 | cited by name | +3 |
+| 6.20% | reddit.com on ChatGPT | |
+:::
+```
+
+`callout` kinds: `note` (default) `insight` `method` `evidence` `result` `warning`. `chart` types: `bars` (default) `line` `heat` `spark`; the first table column is the label, the rest are numeric series, a link in the label column becomes the row's link, and paragraphs after the table (a blank line between) are the caption. Tables need their GFM header row, in `stats` too. `max`, `digits` and `unit` tune the scale. Use `wide` on a figure or chart to let it exceed the measure.
+
+## Primitives, for pages that are not articles
+
+```tsx
+import { DataTable } from "@bramwell/craft/table";
+import { BarChart, LineChart, Heatmap, Sparkline, Stat, StatRow } from "@bramwell/craft/charts";
+import { Callout, PullQuote, Figure } from "@bramwell/craft/article";
+```
+
+Charts are HTML first: labels and values are real text (selectable, measured by the page check, readable without colour); SVG draws only lines. Each chart carries a screen-reader sentence.
+
+## Share cards
+
+```tsx
+import { HeadlineCard, NumberCard, ChartCard, ScorecardCard, EntityCard, CARD } from "@bramwell/craft/cards";
+new ImageResponse(<NumberCard brand={BRAND} value="6.20%" label="of ChatGPT answers cite reddit.com" />, { ...CARD, fonts });
+```
+
+`brand` names the site's light tokens and the three font families the caller loads into satori. The kit draws bars as boxes, never SVG text, so every template works in `next/og` and in a `satori` + `resvg` script.
+
+## Page check
+
+The reader-defect checks are unchanged. Two opt-ins exist for intentional composition: `data-layered` on an ancestor marks display type that deliberately overlaps (the overlap check skips it), and the known-interface tasks accept `data-craft-search`, `data-craft-table` and `data-craft-state` on any site's searchable table.
+
+## Develop
+
+```
+npm install && npm test        # builds dist/ then runs node --test
+npm run pack                   # writes ../../bramwell-craft-<version>.tgz
+```

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { editorialPaths, exercise, observePaint, taskPaths, taskFor } from './craft.mjs';
+import { editorialPaths, exercise, observePaint, taskPaths, taskFor, SEARCHABLE_TABLE } from './craft.mjs';
 
 const site = 'https://authoritytech.io';
 const manifest = urls => '<!-- editorial-witness v1\n' + JSON.stringify(urls.map(url => ({ url, mode: 'new' }))) + '\n-->';
@@ -39,4 +39,9 @@ test('layout shifts use the worst session window and exclude recent input', () =
     { startTime: 300, value: 1, hadRecentInput: true }, { startTime: 1300, value: .06 }]);
   callbacks.event([{ duration: 900 }, { duration: 56, interactionId: 2 }]);
   assert.deepEqual(window.__pageCheckLab, { lcpMs: null, cls: .07, eventMs: 56 });
+});
+test('the index lookup speaks the searchable-table contract and still understands the older class names', () => {
+  const source = taskFor('machinerelations.ai', '/index')[1].toString();
+  for (const selector of Object.values(SEARCHABLE_TABLE)) assert.ok(source.includes(selector), selector);
+  for (const legacy of ['.mri-live-table', '.mri-controls-search', '.mri-table-state']) assert.ok(source.includes(legacy), legacy);
 });

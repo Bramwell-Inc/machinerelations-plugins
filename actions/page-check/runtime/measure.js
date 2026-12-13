@@ -115,7 +115,10 @@
     .map((el) => { const r = el.getBoundingClientRect(); return { el, r: { l: r.left, t: r.top + window.scrollY, rt: r.right, b: r.bottom + window.scrollY } }; });
   const inter = (a, b) => Math.max(0, Math.min(a.rt, b.rt) - Math.max(a.l, b.l)) * Math.max(0, Math.min(a.b, b.b) - Math.max(a.t, b.t));
   const related = (a, b) => a === b || a.contains(b) || b.contains(a);
-  const layered = (el) => { for (let p = el; p && p !== document.body; p = p.parentElement) { const pos = getComputedStyle(p).position; if (pos === 'fixed' || pos === 'sticky') return true; } return false; };
+  // Fixed and sticky chrome floats over the page by design. So does display type an author marks data-layered
+  // (a numeral behind a headline, a kicker across a rule): the mark is the author's word that the composition is
+  // intentional, and it never exempts running text, which has no reason to carry it.
+  const layered = (el) => { if (el.closest('[data-layered]')) return true; for (let p = el; p && p !== document.body; p = p.parentElement) { const pos = getComputedStyle(p).position; if (pos === 'fixed' || pos === 'sticky') return true; } return false; };
   const seen = new Set();
   const report = (a, b, what) => {
     const key = `${describe(a)}|${describe(b)}`;

@@ -19,3 +19,18 @@ updates:
         applies-to: security-updates
         patterns: ["*"]
         update-types: [patch, minor]
+
+  # The shared craft layer the properties vendor as a tarball.
+  - package-ecosystem: npm
+    directory: /packages/craft
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: America/Chicago
+    open-pull-requests-limit: 0
+    groups:
+      security-patch-minor:
+        applies-to: security-updates
+        patterns: ["*"]
+        update-types: [patch, minor]
