@@ -1,0 +1,94 @@
+/*
+ * DataTable. Two phone strategies: data-collapse="cards" turns rows into labelled cards below 640px
+ * (the default, so no column is ever cut off); data-collapse="scroll" keeps the grid and scrolls
+ * sideways. Numeric cells carry data-num and set in the mono face, right-aligned, tabular.
+ */
+.craft-table-wrap { margin-block: 2em; }
+.craft-table-wrap[data-collapse="scroll"] { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.craft-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9375rem;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+}
+.craft-table caption {
+  caption-side: top;
+  text-align: start;
+  padding-block-end: 0.75rem;
+  font-size: 0.8125rem;
+  color: var(--craft-fg-2);
+}
+.craft-table caption .craft-kicker { margin-inline-end: 0.75em; }
+.craft-table th, .craft-table td {
+  text-align: start;
+  vertical-align: top;
+  padding: 0.65rem 0.9rem 0.65rem 0;
+  border-bottom: 1px solid var(--craft-line);
+}
+.craft-table th:last-child, .craft-table td:last-child { padding-inline-end: 0; }
+.craft-table thead th {
+  font-family: var(--craft-font-mono);
+  font-weight: 500;
+  font-size: 0.75rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--craft-fg-3);
+  border-bottom: 1px solid var(--craft-line-strong);
+  white-space: nowrap;
+}
+.craft-table-wrap[data-sticky] thead th {
+  position: sticky;
+  top: var(--craft-sticky-top, 0);
+  background: var(--craft-bg);
+  z-index: 1;
+}
+.craft-table tbody tr:last-child td { border-bottom-color: var(--craft-line-strong); }
+.craft-table tbody tr:hover td { background: color-mix(in srgb, var(--craft-surface-2) 60%, transparent); }
+.craft-table td[data-num], .craft-table th[data-num] { text-align: end; font-family: var(--craft-font-mono); font-size: 0.875rem; white-space: nowrap; }
+.craft-table tr[data-hl] td { background: var(--craft-accent-soft); }
+.craft-table tr[data-hl] td:first-child { box-shadow: inset 2px 0 0 var(--craft-accent); padding-inline-start: 0.6rem; }
+.craft-table td a { color: inherit; text-decoration: underline; text-decoration-color: var(--craft-line-strong); text-underline-offset: 0.15em; }
+.craft-table td a:hover { text-decoration-color: currentColor; }
+.craft-table .craft-bar {
+  display: inline-block;
+  vertical-align: middle;
+  height: 0.5rem;
+  width: var(--w, 0%);
+  min-width: 2px;
+  background: var(--craft-accent);
+  border-radius: 1px;
+  margin-inline-end: 0.5rem;
+}
+.craft-table__rank { color: var(--craft-fg-3); font-family: var(--craft-font-mono); font-size: 0.8125rem; width: 2.5rem; }
+
+@media (max-width: 639.98px) {
+  .craft-table-wrap[data-collapse="cards"] .craft-table,
+  .craft-table-wrap[data-collapse="cards"] .craft-table tbody,
+  .craft-table-wrap[data-collapse="cards"] .craft-table tr,
+  .craft-table-wrap[data-collapse="cards"] .craft-table td { display: block; }
+  .craft-table-wrap[data-collapse="cards"] .craft-table thead { display: none; }
+  .craft-table-wrap[data-collapse="cards"] .craft-table tr {
+    padding: 0.8rem 0;
+    border-bottom: 1px solid var(--craft-line);
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.35rem 1rem;
+  }
+  .craft-table-wrap[data-collapse="cards"] .craft-table td { border: 0; padding: 0; }
+  .craft-table-wrap[data-collapse="cards"] .craft-table td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    font-family: var(--craft-font-mono);
+    font-size: 0.6875rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--craft-fg-3);
+    margin-block-end: 0.15rem;
+  }
+  .craft-table-wrap[data-collapse="cards"] .craft-table td[data-lead] { grid-column: 1 / -1; font-size: 1rem; font-weight: 500; }
+  .craft-table-wrap[data-collapse="cards"] .craft-table td[data-lead]::before { content: none; }
+  .craft-table-wrap[data-collapse="cards"] .craft-table td[data-num] { text-align: start; }
+  .craft-table-wrap[data-collapse="cards"] .craft-table tr[data-hl] td:first-child { box-shadow: none; padding-inline-start: 0; }
+  .craft-table-wrap[data-collapse="cards"] .craft-table tr[data-hl] { box-shadow: inset 2px 0 0 var(--craft-accent); padding-inline-start: 0.6rem; }
+}

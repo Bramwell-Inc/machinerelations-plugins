@@ -18,6 +18,10 @@ The plugin retains the package identifier `machine-relations-index` and remote M
 | `mri_get_engine` | With a category, rank the engine's citations within that category and read rateScope and the denominator; without a category, rank across the engine's whole window. Older releases fall back as the response states. |
 | `mri_get_fidelity` | Whether a cited page supports the AI's claim beside it, per engine; no cross-engine pooled rate, and an engine with no citations says "no citations yet" |
 
+### The shared craft layer: `packages/craft`
+
+`@bramwell/craft` is the design layer every Bramwell and AuthorityTech property vendors as a tarball, the way they vendor `@editorialkit/schema`: semantic `--craft-*` hooks each site maps from its own tokens (dark written once), a Markdown-to-React article renderer whose five directives (`callout`, `pullquote`, `figure`, `chart`, `stat`/`stats`) add visual blocks while the Markdown twin stays prose, a server-rendered `DataTable` with phone card collapse, HTML-first chart primitives, a share-card kit for satori and a motion layer that honours `prefers-reduced-motion`. Its [README](packages/craft/README.md) is the authoring contract. The page check reads two of its marks: `data-layered` names display type that overlaps on purpose, and `data-craft-table` / `data-craft-search` / `data-craft-state` name a searchable table the checker can exercise.
+
 ### Production machine access is separate from PR regression
 
 When `--base` supplies a production origin, Page check also makes credential-free

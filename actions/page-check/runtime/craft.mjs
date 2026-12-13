@@ -45,6 +45,7 @@ export function observePaint() {
 }
 
 // Only exercise known read-only interfaces. No arbitrary buttons or form submits.
+export const SEARCHABLE_TABLE = { table: '[data-craft-table]', search: '[data-craft-search]', state: '[data-craft-state]' };
 const tasks = {
   'authoritytech.io/tools/publication-compare': ['publication comparison', async page => {
     const preset = page.locator('button[data-comparison-preset]').first();
@@ -57,14 +58,17 @@ const tasks = {
     }, slugs);
   }],
   'machinerelations.ai/index': ['source lookup', async page => {
-    const href = await page.locator('.mri-live-table a[href^="/index/domains/"]').first().getAttribute('href');
-    const search = page.locator('.mri-controls-search');
+    // The searchable-table contract: data-craft-table on the table, data-craft-search on its input and
+    // data-craft-state on the live count. The older mri-* class names still answer until the site drops them.
+    const table = '[data-craft-table], .mri-live-table';
+    const href = await page.locator(`${table} a[href^="/index/domains/"]`).first().getAttribute('href');
+    const search = page.locator('[data-craft-search], .mri-controls-search').first();
     await search.fill(decodeURIComponent(href.split('/').at(-1)));
-    await page.waitForFunction(expected => {
-      const links = [...document.querySelectorAll('.mri-live-table tbody a')];
-      return links.some(link => link.getAttribute('href') === expected && link.offsetWidth) &&
-        /matching domains/.test(document.querySelector('.mri-table-state')?.innerText);
-    }, href);
+    await page.waitForFunction(([expected, table]) => {
+      const links = [...document.querySelectorAll(`${table} tbody a`)];
+      const state = document.querySelector('[data-craft-state], .mri-table-state')?.innerText || '';
+      return links.some(link => link.getAttribute('href') === expected && link.offsetWidth) && /\b(matching|match|result|row|domain)/i.test(state) && /\d/.test(state);
+    }, [href, table]);
   }],
   'paralabs.ai/': ['category ranking', async page => {
     const choice = page.locator('#edition-category');

@@ -1,0 +1,19 @@
+/*
+ * Motion. Nothing moves for a reader who asked for less; everything else is short, eased and purposeful.
+ * .craft-reveal is opt-in per block (never on running text) and uses the scroll timeline where the
+ * browser has one, so no script runs and the first paint is never blank.
+ */
+@keyframes craft-reveal { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes craft-grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+@media (prefers-reduced-motion: no-preference) {
+  .craft-reveal { animation: craft-reveal var(--craft-dur-slow) var(--craft-ease) both; }
+  .craft-bars__fill { animation: craft-grow 700ms var(--craft-ease) both; }
+  @supports (animation-timeline: view()) {
+    .craft-reveal { animation-duration: auto; animation-timing-function: linear; animation-timeline: view(); animation-range: entry 0% entry 35%; }
+    .craft-bars__fill { animation-duration: auto; animation-timing-function: linear; animation-timeline: view(); animation-range: entry 5% entry 55%; }
+  }
+  .craft-press { transition: transform var(--craft-dur) var(--craft-ease), background-color var(--craft-dur) var(--craft-ease), border-color var(--craft-dur) var(--craft-ease); }
+  .craft-press:active { transform: scale(0.985); }
+  .craft-table tbody tr td, .craft-bars__label a { transition: background-color var(--craft-dur) var(--craft-ease), text-decoration-color var(--craft-dur) var(--craft-ease); }
+}
