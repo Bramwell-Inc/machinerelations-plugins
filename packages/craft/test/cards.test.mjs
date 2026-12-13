@@ -56,4 +56,5 @@ test('the theme script applies a stored choice before paint and leaves the syste
   assert.equal(run(null, 'attribute').attrs['data-theme'], undefined);
   assert.equal(run('junk', 'attribute').style.colorScheme, 'light dark');
   assert.deepEqual([...run('light', 'class').cls], ['light']);
+  assert.throws(() => themeScript({ storageKey: "x');alert(1);('" }), /storageKey/);
 });
