@@ -1,6 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
 import { editorialPaths, exercise, observePaint, taskPaths, taskFor, SEARCHABLE_TABLE } from './craft.mjs';
+
+let chromium;
+try { ({ chromium } = createRequire(import.meta.url)('playwright')); } catch {}
 
 const site = 'https://authoritytech.io';
 const manifest = urls => '<!-- editorial-witness v1\n' + JSON.stringify(urls.map(url => ({ url, mode: 'new' }))) + '\n-->';
@@ -44,4 +48,24 @@ test('the index lookup speaks the searchable-table contract and still understand
   const source = taskFor('machinerelations.ai', '/index')[1].toString();
   for (const selector of Object.values(SEARCHABLE_TABLE)) assert.ok(source.includes(selector), selector);
   for (const legacy of ['.mri-live-table', '.mri-controls-search', '.mri-table-state']) assert.ok(source.includes(legacy), legacy);
+});
+
+// A live searchable table in both dialects: the craft marks alone, and the older mri-* class names alone.
+const searchable = (wrapper, state, search) => `<section ${wrapper}><p ${state}>688 domains</p><input ${search} type="search">
+<table><tbody><tr><td><a href="/index/domains/reddit.com">reddit.com</a></td></tr><tr><td><a href="/index/domains/wikipedia.org">wikipedia.org</a></td></tr></tbody></table></section>
+<script>const input = document.querySelector('input'); input.addEventListener('input', () => { let n = 0;
+  for (const row of document.querySelectorAll('tbody tr')) { const hit = row.textContent.includes(input.value); row.hidden = !hit; n += hit; }
+  document.querySelector('p').textContent = n + ' matching domains'; });</script>`;
+test('the index lookup reads its links through a data-craft-table wrapper and through the older mri markup', { skip: chromium ? false : 'playwright is not installed in this runtime' }, async () => {
+  const browser = await chromium.launch();
+  try {
+    for (const html of [searchable('data-craft-table', 'data-craft-state', 'data-craft-search'), searchable('class="mri-live-table"', 'class="mri-table-state"', 'class="mri-controls-search"')]) {
+      const page = await browser.newPage();
+      await page.setContent(html);
+      const result = { defects: [] };
+      await exercise(page, taskFor('machinerelations.ai', '/index'), result);
+      assert.deepEqual(result, { defects: [], task: { name: 'source lookup', passed: true } });
+      await page.close();
+    }
+  } finally { await browser.close(); }
 });
