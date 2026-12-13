@@ -75,10 +75,11 @@
     grid-template-columns: 1fr 1fr;
     gap: 0.35rem 1rem;
   }
-  .craft-table-wrap[data-collapse="cards"] .craft-table td { border: 0; padding: 0; }
+  .craft-table-wrap[data-collapse="cards"] .craft-table td { border: 0; padding: 0; min-width: 0; overflow-wrap: anywhere; }
   .craft-table-wrap[data-collapse="cards"] .craft-table td[data-label]::before {
     content: attr(data-label);
     display: block;
+    white-space: normal;
     font-family: var(--craft-font-mono);
     font-size: 0.6875rem;
     letter-spacing: 0.06em;

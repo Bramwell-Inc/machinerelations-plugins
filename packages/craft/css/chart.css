@@ -18,7 +18,7 @@
 .craft-bars__label a:hover { text-decoration: underline; }
 .craft-bars__rank { color: var(--craft-fg-3); font-family: var(--craft-font-mono); font-size: 0.75rem; margin-inline-end: 0.5em; }
 .craft-bars__track { height: 0.6rem; background: var(--craft-surface-2); border-radius: 1px; overflow: hidden; }
-.craft-bars__fill { height: 100%; width: var(--w); background: var(--craft-accent); border-radius: 1px; transform-origin: left center; }
+.craft-bars__fill { display: block; height: 100%; width: var(--w); background: var(--craft-accent); border-radius: 1px; transform-origin: left center; }
 .craft-bars__row[data-hl] .craft-bars__fill { background: var(--craft-fg); }
 .craft-bars__row[data-hl] .craft-bars__label { font-weight: 600; }
 .craft-bars__row[data-muted] .craft-bars__fill { background: var(--craft-line-strong); }
@@ -53,7 +53,7 @@
 .craft-series-6 { --craft-series: var(--craft-neg); }
 
 /* Heatmap: a grid of cells coloured by value; every cell carries its value for readers and the page check. */
-.craft-heat { display: grid; grid-template-columns: minmax(6rem, auto) repeat(var(--craft-heat-cols), minmax(2.25rem, 1fr)); gap: 3px; align-items: stretch; }
+.craft-heat { display: grid; max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; grid-template-columns: minmax(6rem, auto) repeat(var(--craft-heat-cols), minmax(2.25rem, 1fr)); gap: 3px; align-items: stretch; }
 .craft-heat__corner { }
 .craft-heat__col, .craft-heat__row { font-family: var(--craft-font-mono); font-size: 0.75rem; color: var(--craft-fg-3); align-self: center; }
 .craft-heat__col { text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-block-end: 0.25rem; }

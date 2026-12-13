@@ -100,3 +100,13 @@ The reader-defect checks are unchanged. Two opt-ins exist for intentional compos
 npm install && npm test        # builds dist/ then runs node --test
 npm run pack                   # writes ../../bramwell-craft-<version>.tgz
 ```
+
+## Changes
+
+### 0.1.1
+Five findings from the first nine adopters, fixed at the source:
+- `BarChart` fills are blocks (a span with a width but no block display rendered empty).
+- The dark fallbacks sit in `@layer craft-tokens` and the system-dark guard uses `:where()`, so a site's own `:root` mapping, including `light-dark()` tokens, always wins.
+- Collapsed phone tables wrap their `data-label` headers and let cells shrink, so a long header no longer widens the page.
+- `Heatmap` scrolls inside its box on a narrow viewport.
+- `ChartCard` lays its columns out in fixed pixels, so a full-width bar cannot shrink its label under Satori.

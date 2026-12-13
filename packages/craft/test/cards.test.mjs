@@ -58,3 +58,16 @@ test('the theme script applies a stored choice before paint and leaves the syste
   assert.deepEqual([...run('light', 'class').cls], ['light']);
   assert.throws(() => themeScript({ storageKey: "x');alert(1);('" }), /storageKey/);
 });
+
+test('ChartCard keeps fixed pixel columns so a full bar cannot shrink its label (a_0720)', () => {
+  const card = resolve(ChartCard({ brand, kicker: 'K', title: 'T', bars: [{ label: 'Exa', value: 500, display: '$500M' }, { label: 'B', value: 10, display: '$10M' }] }));
+  const flat = []; (function walk(n) { if (!n || typeof n !== 'object') return; flat.push(n); const c = n.props?.children; (Array.isArray(c) ? c : [c]).forEach(walk); })(card);
+  const labels = flat.filter((n) => n.props?.style?.width === 300);
+  assert.equal(labels.length, 2);
+  for (const l of labels) assert.equal(l.props.style.flexShrink, 0);
+  const tracks = flat.filter((n) => n.props?.style?.height === 18 && typeof n.props?.style?.width === 'number' && n.props.style.width > 300);
+  assert.ok(tracks.length >= 2);
+  const fills = flat.filter((n) => n.props?.style?.height === 18 && typeof n.props?.style?.width === 'number' && n.props.style.width <= 1200 - 128 - 300 - 120 - 40 && n.props?.style?.backgroundColor === brand.accent);
+  assert.equal(fills.length, 2);
+  assert.equal(fills[0].props.style.width, 612);
+});
