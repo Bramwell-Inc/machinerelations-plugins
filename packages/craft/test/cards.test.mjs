@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { HeadlineCard, NumberCard, ChartCard, ScorecardCard, EntityCard, fit, CARD } from '../dist/cards/index.js';
 import { themeScript } from '../dist/index.js';
+import satori from 'satori';
+import { readFileSync } from 'node:fs';
 
 const brand = { name: 'Machine Relations', domain: 'machinerelations.ai', bg: '#0a0a0b', fg: '#ededf0', muted: '#a8aab6', accent: '#7eacb5', line: '#2a2a30', display: 'Lora', body: 'DM Sans', mono: 'IBM Plex Mono' };
 
@@ -70,4 +72,21 @@ test('ChartCard keeps fixed pixel columns so a full bar cannot shrink its label 
   const fills = flat.filter((n) => n.props?.style?.height === 18 && typeof n.props?.style?.width === 'number' && n.props.style.width <= 1200 - 128 - 300 - 120 - 40 && n.props?.style?.backgroundColor === brand.accent);
   assert.equal(fills.length, 2);
   assert.equal(fills[0].props.style.width, 612);
+});
+
+// satori prints each box's layout on its element; the bars are the accent-filled boxes with a bar's height.
+const bars = (svg, fill) => [...svg.matchAll(/<(?:rect|path) x="([\d.]+)" y="[\d.]+" width="([\d.]+)" height="(1[08])" fill="([^"]+)"/g)]
+  .filter((m) => m[4] === fill).map((m) => ({ x: +m[1], width: +m[2] }));
+test('a full bar under the widest label stays inside the card when satori lays it out (a_0720)', async () => {
+  const fonts = [{ name: 'Face', data: readFileSync(new URL('./fixtures/dm-sans-400.ttf', import.meta.url)), weight: 400, style: 'normal' }]; // DM Sans, OFL 1.1
+  const face = { ...brand, display: 'Face', body: 'Face', mono: 'Face' };
+  const label = 'W'.repeat(40); // fit() cuts it to the template's limit; W is the widest glyph
+  const render = (card) => satori(card, { width: CARD.width, height: CARD.height, fonts });
+  const chart = await render(ChartCard({ brand: face, kicker: 'K', title: 'T', bars: [{ label, value: 1, display: '100.00%' }, { label: 'b', value: 0.5, display: '50.00%' }] }));
+  const score = await render(ScorecardCard({ brand: face, subject: 'example.com', score: '100', scoreLabel: 'L', rows: [{ label, value: 100, display: '100/100' }, { label: 'Half', value: 1, max: 2 }] }));
+  for (const [svg, track] of [[chart, 612], [score, 539]]) {
+    const fills = bars(svg, face.accent);
+    assert.deepEqual(fills.map((f) => f.width), [track, Math.round(track / 2)]);
+    for (const f of fills) assert.ok(f.x + f.width <= CARD.width - CARD.pad, `${f.x}+${f.width} runs past the card's padding`);
+  }
 });

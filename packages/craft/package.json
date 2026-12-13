@@ -1,6 +1,6 @@
 {
   "name": "@bramwell/craft",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "The shared craft layer for Bramwell and AuthorityTech properties: semantic tokens, a markdown-to-React article renderer with Figure, Callout, PullQuote, DataTable, Stat and Chart blocks, server-rendered chart primitives, a share-card kit for satori, and a reduced-motion-first motion layer.",
   "license": "UNLICENSED",
   "type": "module",
@@ -70,6 +70,7 @@
     "mdast-util-directive": "^3.1.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
+    "satori": "^0.12.2",
     "typescript": "^5.7.2"
   }
 }
