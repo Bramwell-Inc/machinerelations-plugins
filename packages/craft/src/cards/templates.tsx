@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Box, Frame, Kicker } from './frame.js';
-import { fit, type CardBrand } from './brand.js';
+import { fit, type CardBrand, CARD } from './brand.js';
 
 export interface HeadlineCardProps { brand: CardBrand; kicker?: string; title: string; dek?: string; meta?: string }
 /** An article, a glossary term, a page: the title carries it. */
@@ -35,17 +35,21 @@ export interface ChartCardProps { brand: CardBrand; kicker?: string; title: stri
 export function ChartCard({ brand, kicker, title, bars, max, meta }: ChartCardProps) {
   const rows = bars.slice(0, 6);
   const top = max ?? Math.max(1, ...rows.map((b) => b.value));
+  // Fixed pixel columns: Yoga sizes a percentage fill against its parent, and a flex-grown parent beside a
+  // shrinkable label can trade label width for fill width. Pixels keep every column where it belongs.
+  const LABEL = 300; const VALUE = 120; const GAP = 20;
+  const TRACK = CARD.width - CARD.pad * 2 - LABEL - VALUE - GAP * 2;
   return (
     <Frame brand={brand} kicker={kicker} meta={meta}>
       <div style={{ display: 'flex', fontFamily: brand.display, fontSize: 40, lineHeight: 1.15, letterSpacing: -0.8, color: brand.fg, marginBottom: 30, maxWidth: 1040 }}>{fit(title, 80)}</div>
       <Box style={{ flexDirection: 'column', gap: 14 }}>
         {rows.map((b, i) => (
           <Box key={i} style={{ alignItems: 'center', gap: 20 }}>
-            <div style={{ display: 'flex', width: 300, fontSize: 24, color: b.hl ? brand.fg : brand.muted, fontFamily: brand.body, overflow: 'hidden', whiteSpace: 'nowrap' }}>{fit(b.label, 24)}</div>
-            <Box style={{ flexGrow: 1, height: 18, backgroundColor: brand.line, borderRadius: 2 }}>
-              <div style={{ display: 'flex', width: `${Math.max(1, Math.min(100, (b.value / top) * 100))}%`, height: 18, backgroundColor: b.hl ? brand.fg : brand.accent, borderRadius: 2 }} />
+            <div style={{ display: 'flex', width: LABEL, flexShrink: 0, fontSize: 24, color: b.hl ? brand.fg : brand.muted, fontFamily: brand.body, overflow: 'hidden', whiteSpace: 'nowrap' }}>{fit(b.label, 24)}</div>
+            <Box style={{ width: TRACK, flexShrink: 0, height: 18, backgroundColor: brand.line, borderRadius: 2 }}>
+              <div style={{ display: 'flex', width: Math.max(4, Math.round(TRACK * Math.min(1, b.value / top))), height: 18, backgroundColor: b.hl ? brand.fg : brand.accent, borderRadius: 2 }} />
             </Box>
-            <div style={{ display: 'flex', width: 120, justifyContent: 'flex-end', fontFamily: brand.mono, fontSize: 24, color: brand.fg }}>{b.display}</div>
+            <div style={{ display: 'flex', width: VALUE, flexShrink: 0, justifyContent: 'flex-end', fontFamily: brand.mono, fontSize: 24, color: brand.fg }}>{b.display}</div>
           </Box>
         ))}
       </Box>

@@ -1,3 +1,5 @@
+/* Default values live in a cascade layer: any unlayered site rule, whatever its specificity or order, overrides them. */
+@layer craft-tokens {
 /*
  * @bramwell/craft hooks. Every craft component reads only these custom properties, so a property
  * keeps its own palette and type and maps them here once, for both schemes:
@@ -52,7 +54,7 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]):not(.light) {
+  :root:where(:not([data-theme="light"]):not(.light)) {
     --craft-bg: #0c0d10;
     --craft-surface: #15161a;
     --craft-surface-2: #1d1e24;
@@ -67,6 +69,7 @@
     --craft-neg: #e0736b;
     --craft-warn: #d3a24a;
   }
+}
 }
 
 /* Screen-reader-only text, used by charts for their data sentence. */
