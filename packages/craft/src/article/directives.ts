@@ -41,7 +41,7 @@ export const DIRECTIVES = new Set(['callout', 'pullquote', 'figure', 'chart', 's
 /** "6.2%", "1,204", "$9M", "—" → 6.2, 1204, 9, null. */
 export function parseNumber(raw: string): number | null {
   const s = raw.trim().replace(/[,\s%$€£]/g, '').replace(/^\+/, '');
-  if (!s || !/^[-−]?\d*\.?\d+(e[-+]?\d+)?[kKmMbB]?$/.test(s)) return null;
+  if (!s || !/^[-−]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[-+]?\d+)?[kKmMbB]?$/.test(s)) return null;
   const mult = /[kK]$/.test(s) ? 1e3 : /[mM]$/.test(s) ? 1e6 : /[bB]$/.test(s) ? 1e9 : 1;
   const n = parseFloat(s.replace('−', '-').replace(/[kKmMbB]$/, ''));
   return Number.isFinite(n) ? n * mult : null;
