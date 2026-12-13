@@ -5,7 +5,7 @@ The craft layer every Bramwell and AuthorityTech property shares. One stylesheet
 Vendored like `@editorialkit/schema`: copy `bramwell-craft-<version>.tgz` into the site's `packages/` and point `package.json` at it.
 
 ```json
-"@bramwell/craft": "file:packages/bramwell-craft-0.1.0.tgz"
+"@bramwell/craft": "file:packages/bramwell-craft-0.1.3.tgz"
 ```
 
 ## Adopt in three steps
@@ -102,6 +102,9 @@ npm run pack                   # writes ../../bramwell-craft-<version>.tgz
 ```
 
 ## Changes
+
+### 0.1.3
+- `ScorecardCard` lays its columns and bars out in fixed pixels like `ChartCard`: a Yoga flex item does not shrink by default, so a flex-grown column beside a wide label overflowed the card and its percentage fill ran to the edge. Both cards are now rendered through satori in the tests, and a full bar under the widest label must end inside the card.
 
 ### 0.1.2
 - `BarChart` and `Heatmap` keep linked rows in the accessibility tree (only the drawn tracks, cells and column heads are hidden), so a link in a label is reachable by keyboard and screen reader. Unlinked charts keep the single spoken sentence.

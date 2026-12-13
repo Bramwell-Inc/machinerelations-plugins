@@ -61,25 +61,29 @@ export interface ScoreRow { label: string; value: number; max?: number; display?
 export interface ScorecardCardProps { brand: CardBrand; kicker?: string; subject: string; score: string; scoreLabel: string; rows: ScoreRow[]; meta?: string }
 /** A subject, its headline score and up to five component scores. */
 export function ScorecardCard({ brand, kicker, subject, score, scoreLabel, rows, meta }: ScorecardCardProps) {
+  // Fixed pixel columns, as in ChartCard: a Yoga flex item does not shrink by default, so a flex-grown column
+  // beside a wide label overflows the card and a percentage fill follows it past the edge.
+  const SUBJECT = 420; const GAP = 56; const RULE = 1; const PAD = 56;
+  const TRACK = CARD.width - CARD.pad * 2 - SUBJECT - GAP - RULE - PAD;
   return (
     <Frame brand={brand} kicker={kicker} meta={meta}>
-      <Box style={{ gap: 56, alignItems: 'stretch' }}>
-        <Box style={{ flexDirection: 'column', width: 420, justifyContent: 'center' }}>
+      <Box style={{ gap: GAP, alignItems: 'stretch' }}>
+        <Box style={{ flexDirection: 'column', width: SUBJECT, flexShrink: 0, justifyContent: 'center' }}>
           <div style={{ display: 'flex', fontFamily: brand.mono, fontSize: 22, letterSpacing: 2, textTransform: 'uppercase', color: brand.muted }}>{fit(subject, 30)}</div>
           <div style={{ display: 'flex', fontFamily: brand.display, fontSize: 168, lineHeight: 0.95, letterSpacing: -5, color: brand.fg, marginTop: 12 }}>{fit(score, 6)}</div>
           <div style={{ display: 'flex', fontSize: 26, color: brand.fg, marginTop: 14, lineHeight: 1.3 }}>{fit(scoreLabel, 44)}</div>
         </Box>
-        <Box style={{ flexDirection: 'column', flexGrow: 1, justifyContent: 'center', gap: 16, borderLeft: `1px solid ${brand.line}`, paddingLeft: 56 }}>
+        <Box style={{ flexDirection: 'column', width: TRACK + RULE + PAD, flexShrink: 0, justifyContent: 'center', gap: 16, borderLeft: `${RULE}px solid ${brand.line}`, paddingLeft: PAD }}>
           {rows.slice(0, 5).map((r, i) => {
-            const pct = Math.max(0, Math.min(100, (r.value / (r.max ?? 100)) * 100));
+            const share = Math.max(0, Math.min(1, r.value / (r.max ?? 100)));
             return (
               <Box key={i} style={{ flexDirection: 'column', gap: 8 }}>
-                <Box style={{ justifyContent: 'space-between' }}>
-                  <div style={{ display: 'flex', fontSize: 23, color: brand.fg }}>{fit(r.label, 34)}</div>
-                  <div style={{ display: 'flex', fontFamily: brand.mono, fontSize: 22, color: brand.muted }}>{r.display ?? `${Math.round(r.value)}`}</div>
+                <Box style={{ justifyContent: 'space-between', gap: 16 }}>
+                  <div style={{ display: 'flex', flexShrink: 1, fontSize: 23, color: brand.fg, overflow: 'hidden', whiteSpace: 'nowrap' }}>{fit(r.label, 34)}</div>
+                  <div style={{ display: 'flex', flexShrink: 0, fontFamily: brand.mono, fontSize: 22, color: brand.muted }}>{r.display ?? `${Math.round(r.value)}`}</div>
                 </Box>
-                <Box style={{ height: 10, backgroundColor: brand.line, borderRadius: 2 }}>
-                  <div style={{ display: 'flex', width: `${pct}%`, height: 10, backgroundColor: brand.accent, borderRadius: 2 }} />
+                <Box style={{ width: TRACK, flexShrink: 0, height: 10, backgroundColor: brand.line, borderRadius: 2 }}>
+                  <div style={{ display: 'flex', width: Math.round(TRACK * share), height: 10, backgroundColor: brand.accent, borderRadius: 2 }} />
                 </Box>
               </Box>
             );
