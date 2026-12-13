@@ -37,6 +37,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      # The page-check runtime's reader tasks are tested in the browser they run in.
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: page-check-chromium-1.65.1
+      - run: npm ci --no-audit --no-fund && npx playwright install chromium --only-shell
+        working-directory: actions/page-check/runtime
       # Filename discovery. Recovery, package and action tests are included without editing this line.
       - run: node --test $(find scripts actions -name '*.test.mjs' -not -path '*/node_modules/*')
       - run: node scripts/validate-package.mjs

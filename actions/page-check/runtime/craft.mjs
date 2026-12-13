@@ -60,7 +60,9 @@ const tasks = {
   'machinerelations.ai/index': ['source lookup', async page => {
     // The searchable-table contract: data-craft-table on the table, data-craft-search on its input and
     // data-craft-state on the live count. The older mri-* class names still answer until the site drops them.
-    const table = '[data-craft-table], .mri-live-table';
+    // :is() scopes both wrappers: a bare comma would make the wrapper itself an alternative, and a page that
+    // carries data-craft-table would match it first with no href (Brain a_0728).
+    const table = ':is([data-craft-table], .mri-live-table)';
     const href = await page.locator(`${table} a[href^="/index/domains/"]`).first().getAttribute('href');
     const search = page.locator('[data-craft-search], .mri-controls-search').first();
     await search.fill(decodeURIComponent(href.split('/').at(-1)));
