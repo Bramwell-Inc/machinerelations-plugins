@@ -103,6 +103,9 @@ npm run pack                   # writes ../../bramwell-craft-<version>.tgz
 
 ## Changes
 
+### 0.1.2
+- `BarChart` and `Heatmap` keep linked rows in the accessibility tree (only the drawn tracks, cells and column heads are hidden), so a link in a label is reachable by keyboard and screen reader. Unlinked charts keep the single spoken sentence.
+
 ### 0.1.1
 Five findings from the first nine adopters, fixed at the source:
 - `BarChart` fills are blocks (a span with a width but no block display rendered empty).

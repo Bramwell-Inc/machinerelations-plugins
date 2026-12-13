@@ -55,7 +55,7 @@ test('markdown renders to React with every craft block and no text lost', async 
   assert.match(html, /https:\/\/example\.com\/a:b/);
   assert.match(html, /class="craft-callout" data-kind="insight" role="note"><span class="craft-callout__title craft-kicker">What this means<\/span><p>Citation share is a <em>rate<\/em>, not a count\.<\/p>/);
   assert.match(html, /craft-pullquote__by">Jaxon Parrott<em> · Founder<\/em>/);
-  assert.match(html, /craft-bars__row[^>]*><span class="craft-bars__label"><span class="craft-bars__rank">01<\/span><a href="\/index\/domains\/reddit\.com">reddit\.com<\/a>/);
+  assert.match(html, /craft-bars__row[^>]*><span class="craft-bars__label"><span class="craft-bars__rank" aria-hidden="true">01<\/span><a href="\/index\/domains\/reddit\.com">reddit\.com<\/a>/);
   assert.match(html, /--w:66\.13%/);
   assert.match(html, /craft-bars__value">6\.2%</);
   assert.match(html, /craft-figcaption"><p>Share of runs citing the domain\.<\/p>/);

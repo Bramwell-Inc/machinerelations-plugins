@@ -9,7 +9,7 @@ test('bars scale to the ceiling and keep real text', () => {
   const html = renderToStaticMarkup(h(BarChart, { title: 'Rates', unit: '%', items: [{ label: 'a', value: 50, hl: true }, { label: 'b', value: 25 }, { label: 'c', value: null }] }));
   assert.match(html, /role="figure" aria-label="Rates"/);
   assert.match(html, /craft-sr">a 50%; b 25%; c —</);
-  assert.match(html, /data-hl=""[^>]*aria-hidden="true"><span class="craft-bars__label">a<\/span><span class="craft-bars__track"><span class="craft-bars__fill" style="--w:100%"/);
+  assert.match(html, /data-hl=""[^>]*aria-hidden="true"><span class="craft-bars__label">a<\/span><span class="craft-bars__track" aria-hidden="true"><span class="craft-bars__fill" style="--w:100%"/);
   assert.match(html, /--w:50%/);
   assert.match(html, /--w:0%/);
 });
@@ -56,4 +56,21 @@ test('data table marks numerics, leads and highlights', () => {
   assert.match(html, /<caption><span class="craft-kicker">Release 2026-12<\/span>Cited domains<\/caption>/);
   assert.match(html, /<td class="craft-table__rank" data-label="Rank">1<\/td><td data-label="Domain" data-lead="">reddit\.com<\/td><td data-label="Rate" data-num=""><span class="craft-bar" style="--w:62%" aria-hidden="true"><\/span>6\.2<\/td>/);
   assert.match(html, /<tr data-hl=""><td class="craft-table__rank"/);
+});
+
+test('linked rows stay reachable by assistive tech (website PR 1782 page-check blocker)', async () => {
+  const { renderToStaticMarkup } = await import('react-dom/server');
+  const { createElement: h } = await import('react');
+  const { BarChart, Heatmap } = await import('../dist/charts/index.js');
+  const plain = renderToStaticMarkup(h(BarChart, { items: [{ label: 'a', value: 1 }] }));
+  assert.match(plain, /craft-bars__row"[^>]*aria-hidden="true"/);
+  assert.match(plain, /craft-sr/);
+  const linked = renderToStaticMarkup(h(BarChart, { items: [{ label: 'a', value: 1, href: '/a' }, { label: 'b', value: 2 }] }));
+  assert.doesNotMatch(linked, /craft-bars__row"[^>]*aria-hidden/);
+  assert.match(linked, /craft-bars__track" aria-hidden="true"/);
+  assert.doesNotMatch(linked, /craft-sr/);
+  const heat = renderToStaticMarkup(h(Heatmap, { columns: ['x'], rows: [{ label: 'r', values: [1], href: '/r' }] }));
+  assert.doesNotMatch(heat, /class="craft-heat" [^>]*aria-hidden/);
+  assert.match(heat, /craft-heat__cell"[^>]*aria-hidden="true"/);
+  assert.match(heat, /<a href="\/r">r<\/a>/);
 });
