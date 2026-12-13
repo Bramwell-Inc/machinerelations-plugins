@@ -10,7 +10,11 @@ const isElement = (n: RootContent | ElementContent | undefined, tag?: string): n
 const whitespace = (n: ElementContent) => n.type === 'text' && !n.value.trim();
 
 export function slug(text: string): string {
-  return text.toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80);
+  const dashed = text.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-');
+  let start = 0; let end = dashed.length;
+  while (start < end && dashed[start] === '-') start += 1;
+  while (end > start && dashed[end - 1] === '-') end -= 1;
+  return dashed.slice(start, end).slice(0, 80);
 }
 
 export function decorateTable(table: Element): { numeric: boolean[] } {
