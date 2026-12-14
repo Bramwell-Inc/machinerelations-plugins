@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { createElement as h } from 'react';
-import { LineChart, Sparkline, niceLogTicks, logTransform } from '../dist/charts/index.js';
+import { LineChart, Sparkline, niceLogTicks, logTransform, fmt } from '../dist/charts/index.js';
 import { InteractiveLineChart, InteractiveDataTable, InteractiveHeatmap } from '../dist/client/index.js';
 
 test('LineChart and Sparkline keep endpoint circles strictly inside SVG viewBox bounds', () => {
@@ -147,4 +147,50 @@ test('InteractiveHeatmap SSR renders button cells, accessible labels, and eviden
   assert.match(html, /aria-label="HubSpot, ChatGPT: 42%/);
   assert.match(html, /craft-iheat__inspector/);
   assert.match(html, /Named in 42\.1% of CRM buyer prompts\./);
+});
+
+test('fmt formats negative currency with minus sign before the currency symbol', () => {
+  assert.equal(fmt(-2100000000, { unit: '$', compact: true }), '-$2.1B');
+  assert.equal(fmt(-514000000, { unit: '$', compact: true }), '-$514M');
+  assert.equal(fmt(-50, { unit: '€' }), '-€50');
+  assert.equal(fmt(-0, { unit: '$' }), '$0');
+  assert.equal(fmt(2200000000, { unit: '$', compact: true }), '$2.2B');
+});
+
+test('InteractiveLineChart supports hideReadout, compactReadout=false, activeIndex crosshair, and null-gap area paths', () => {
+  const exactHtml = renderToStaticMarkup(
+    h(InteractiveLineChart, {
+      title: 'Verified requests by crawler',
+      labels: ['Dec 11', 'Dec 12', 'Dec 13'],
+      compact: true,
+      compactReadout: false,
+      activeIndex: 1,
+      series: [{ name: 'Googlebot', values: [11000, 13433, 12500] }],
+    }),
+  );
+  assert.match(exactHtml, /13,433/, 'readout must display full number when compactReadout is false');
+  assert.match(exactHtml, /craft-iline__crosshair/, 'controlled activeIndex renders crosshair');
+
+  const hiddenReadoutHtml = renderToStaticMarkup(
+    h(InteractiveLineChart, {
+      title: 'Synced chart',
+      labels: ['Dec 11', 'Dec 12', 'Dec 13'],
+      hideReadout: true,
+      activeIndex: 1,
+      series: [{ name: 'A', values: [10, null, 30] }],
+    }),
+  );
+  assert.doesNotMatch(hiddenReadoutHtml, /craft-iline__readout/);
+
+  // Null-gap area path splits cleanly into two closed polygons instead of bridging the gap
+  const gapHtml = renderToStaticMarkup(
+    h(InteractiveLineChart, {
+      labels: ['D1', 'D2', 'D3', 'D4', 'D5'],
+      area: true,
+      series: [{ name: 'S', values: [10, 20, null, 15, 25] }],
+    }),
+  );
+  const areaMatch = gapHtml.match(/class="craft-line__area" d="([^"]+)"/);
+  assert.ok(areaMatch, 'expected area path');
+  assert.equal((areaMatch[1].match(/Z/g) || []).length, 2, 'each contiguous non-null segment closes separately');
 });

@@ -1,5 +1,5 @@
 'use client';
-import { useMemo, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import type { Column } from '../table/DataTable.js';
 
 export interface InteractiveColumn<T> extends Column<T> {
@@ -98,6 +98,14 @@ export function InteractiveDataTable<T extends Record<string, unknown>>({
   });
   const [sort, setSort] = useState<{ key: string; dir: 'asc' | 'desc' } | null>(defaultSort ?? null);
   const [page, setPage] = useState(1);
+  const prevRowsRef = useRef(rows);
+
+  useEffect(() => {
+    if (prevRowsRef.current !== rows) {
+      prevRowsRef.current = rows;
+      setPage(1);
+    }
+  }, [rows]);
 
   const normQuery = query.trim().toLowerCase();
 
@@ -117,7 +125,7 @@ export function InteractiveDataTable<T extends Record<string, unknown>>({
       return true;
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [rows, normQuery, facetValues, facets, getSearchText]);
+  }, [rows, normQuery, facetValues, facets, getSearchText, columns]);
 
   const sorted = useMemo(() => {
     if (!sort) return filtered;
