@@ -35,11 +35,13 @@ export function niceLogTicks(max: number, maxTicks = 6): number[] {
 export interface FormatOptions { unit?: string; digits?: number; compact?: boolean }
 export function fmt(n: number | null | undefined, { unit = '', digits, compact }: FormatOptions = {}): string {
   if (n == null || !Number.isFinite(n)) return '—';
-  let v = n; let suffix = '';
-  if (compact && Math.abs(v) >= 1e9) { v /= 1e9; suffix = 'B'; } else if (compact && Math.abs(v) >= 1e6) { v /= 1e6; suffix = 'M'; } else if (compact && Math.abs(v) >= 1e4) { v /= 1e3; suffix = 'k'; }
-  const d = digits ?? (Number.isInteger(v) ? 0 : Math.abs(v) < 10 ? 1 : 0);
+  const neg = n < 0;
+  let v = Math.abs(n); let suffix = '';
+  if (compact && v >= 1e9) { v /= 1e9; suffix = 'B'; } else if (compact && v >= 1e6) { v /= 1e6; suffix = 'M'; } else if (compact && v >= 1e4) { v /= 1e3; suffix = 'k'; }
+  const d = digits ?? (Number.isInteger(v) ? 0 : v < 10 ? 1 : 0);
   const s = v.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
-  return unit === '$' || unit === '€' || unit === '£' ? `${unit}${s}${suffix}` : `${s}${suffix}${unit}`;
+  const sign = neg && v !== 0 ? '-' : '';
+  return unit === '$' || unit === '€' || unit === '£' ? `${sign}${unit}${s}${suffix}` : `${sign}${s}${suffix}${unit}`;
 }
 
 export const clamp01 = (x: number) => Math.max(0, Math.min(1, x));

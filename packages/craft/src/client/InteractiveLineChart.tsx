@@ -43,6 +43,16 @@ export interface InteractiveLineChartProps extends FormatOptions {
   allowScaleToggle?: boolean;
   /** Allow clicking series legend chips to isolate/toggle series (defaults true when >1 series). */
   interactiveLegend?: boolean;
+  /** Optional externally synchronized active index (e.g. linked range scrubber). */
+  activeIndex?: number | null;
+  /** Called when pointer hover or keyboard stepping changes the inspected point. */
+  onActiveIndexChange?: (index: number | null) => void;
+  /** Called whenever the set of hidden series names changes via legend toggles. */
+  onHiddenChange?: (hiddenNames: string[]) => void;
+  /** Hide the built-in readout strip when an external synchronized readout is rendered below/above. */
+  hideReadout?: boolean;
+  /** Format readout & tooltip values compactly (defaults to `compact`; set false to abbreviate Y-axis ticks only). */
+  compactReadout?: boolean;
   summary?: string;
   className?: string;
 }
@@ -68,6 +78,11 @@ export function InteractiveLineChart({
   defaultScale: propDefaultScale = 'linear',
   allowScaleToggle: propAllowScaleToggle = false,
   interactiveLegend,
+  activeIndex,
+  onActiveIndexChange,
+  onHiddenChange,
+  hideReadout = false,
+  compactReadout,
   summary,
   unit: propUnit,
   digits: propDigits,
@@ -108,21 +123,26 @@ export function InteractiveLineChart({
       setHiddenMap((prev) => {
         const cur = prev[scaleKey] ?? [];
         const isHidden = cur.includes(name);
+        let nextList: string[];
         if (isHidden) {
-          return { ...prev, [scaleKey]: cur.filter((x) => x !== name) };
+          nextList = cur.filter((x) => x !== name);
+        } else {
+          // Prevent hiding the last visible series
+          const remaining = activeSeries.filter((s) => s.name !== name && !cur.includes(s.name));
+          if (remaining.length === 0) return prev;
+          nextList = [...cur, name];
         }
-        // Prevent hiding the last visible series
-        const remaining = activeSeries.filter((s) => s.name !== name && !cur.includes(s.name));
-        if (remaining.length === 0) return prev;
-        return { ...prev, [scaleKey]: [...cur, name] };
+        onHiddenChange?.(nextList);
+        return { ...prev, [scaleKey]: nextList };
       });
     },
-    [activeSeries, scaleKey],
+    [activeSeries, scaleKey, onHiddenChange],
   );
 
   const resetSeries = useCallback(() => {
     setHiddenMap((prev) => ({ ...prev, [scaleKey]: [] }));
-  }, [scaleKey]);
+    onHiddenChange?.([]);
+  }, [scaleKey, onHiddenChange]);
 
   const allVals = visibleSeries.flatMap((s) => s.values).filter((v): v is number => v != null && Number.isFinite(v));
   const lo = scale === 'log' ? 0 : (yMin ?? Math.min(0, ...allVals));
@@ -153,10 +173,36 @@ export function InteractiveLineChart({
       .reduce<string>((acc, p, i, arr) => (p == null ? acc : acc + (i === 0 || arr[i - 1] == null ? ` M${p}` : ` L${p}`)), '')
       .trim();
 
+  const buildAreaPath = (vals: Array<number | null>, baseY: number) => {
+    const segments: string[] = [];
+    let segStart = -1;
+    let pts: string[] = [];
+    for (let i = 0; i <= vals.length; i++) {
+      const v = i < vals.length ? vals[i] : null;
+      if (v != null && Number.isFinite(v)) {
+        if (segStart < 0) segStart = i;
+        pts.push(`${xPx(i).toFixed(1)},${yPx(v).toFixed(1)}`);
+      } else if (pts.length > 0) {
+        const segEnd = i - 1;
+        if (pts.length >= 2) {
+          segments.push(`M${pts.join(' L')} L${xPx(segEnd).toFixed(1)},${baseY} L${xPx(segStart).toFixed(1)},${baseY} Z`);
+        }
+        segStart = -1;
+        pts = [];
+      }
+    }
+    return segments.join(' ');
+  };
+
   const showLabels =
     labels.length <= 6
       ? labels.map((l, i) => [i, l] as const)
       : [0, 1, 2, 3, 4, 5].map((k) => Math.round((k * (labels.length - 1)) / 5)).map((i) => [i, labels[i]] as const);
+
+  const setInspect = (next: number | null) => {
+    setHoverIdx(next);
+    if (next != null) onActiveIndexChange?.(next);
+  };
 
   const updatePointer = (e: PointerEvent<HTMLDivElement>) => {
     const el = plotRef.current;
@@ -167,33 +213,38 @@ export function InteractiveLineChart({
     const innerWidth = Math.max(1, rect.width * (1 - padRatio * 2));
     const rel = Math.max(0, Math.min(1, (e.clientX - innerLeft) / innerWidth));
     const idx = Math.round(rel * (labels.length - 1));
-    setHoverIdx(idx);
+    setInspect(idx);
   };
 
   const handleKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     if (labels.length === 0) return;
+    const cur = hoverIdx ?? activeIndex ?? null;
     if (e.key === 'ArrowRight') {
       e.preventDefault();
-      setHoverIdx((i) => (i == null ? 0 : Math.min(labels.length - 1, i + 1)));
+      setInspect(cur == null ? 0 : Math.min(labels.length - 1, cur + 1));
     } else if (e.key === 'ArrowLeft') {
       e.preventDefault();
-      setHoverIdx((i) => (i == null ? labels.length - 1 : Math.max(0, i - 1)));
+      setInspect(cur == null ? labels.length - 1 : Math.max(0, cur - 1));
     } else if (e.key === 'Home') {
       e.preventDefault();
-      setHoverIdx(0);
+      setInspect(0);
     } else if (e.key === 'End') {
       e.preventDefault();
-      setHoverIdx(labels.length - 1);
+      setInspect(labels.length - 1);
     } else if (e.key === 'Escape') {
       setHoverIdx(null);
+      onActiveIndexChange?.(null);
     }
   };
 
+  const readoutCompact = compactReadout ?? compact;
   const formatSeriesVal = (s: InteractiveSeries, v: number | null | undefined) =>
-    fmt(v, { unit: s.unit ?? unit, digits: s.digits ?? digits, compact: s.compact ?? compact });
+    fmt(v, { unit: s.unit ?? unit, digits: s.digits ?? digits, compact: s.compact ?? readoutCompact });
 
   const latestIdx = labels.length - 1;
-  const inspectedIdx = hoverIdx ?? (latestIdx >= 0 ? latestIdx : null);
+  const clampedActive = activeIndex != null && labels.length > 0 ? Math.max(0, Math.min(latestIdx, activeIndex)) : null;
+  const focusIdx = hoverIdx ?? clampedActive;
+  const inspectedIdx = focusIdx ?? (latestIdx >= 0 ? latestIdx : null);
   const canToggleLegend = interactiveLegend ?? activeSeries.length > 1;
   const style = height ? ({ '--craft-line-h': height } as CSSProperties) : undefined;
   const sentence =
@@ -260,7 +311,7 @@ export function InteractiveLineChart({
         </div>
       </div>
 
-      {inspectedIdx != null && labels[inspectedIdx] ? (
+      {!hideReadout && inspectedIdx != null && labels[inspectedIdx] ? (
         <div className="craft-iline__readout" aria-live="polite">
           <span className="craft-iline__readout-date">{labels[inspectedIdx]}</span>
           <div className="craft-iline__readout-items">
@@ -311,16 +362,13 @@ export function InteractiveLineChart({
             {visibleSeries.map((s) => {
               const origIdx = activeSeries.indexOf(s);
               const d = buildPath(s.values);
-              const firstIdx = s.values.findIndex((v) => v != null);
-              const lastIdx = s.values.map((v, i) => (v == null ? -1 : i)).reduce((a, b) => Math.max(a, b), -1);
               const cls = s.className ?? `craft-series-${(origIdx % 6) + 1}`;
               const gStyle = s.color ? ({ '--craft-series': s.color } as CSSProperties) : undefined;
               const baseY = H - PAD_Y;
+              const areaD = area && visibleSeries.length <= 2 && origIdx === 0 ? buildAreaPath(s.values, baseY) : '';
               return (
                 <g key={s.name} className={cls} style={gStyle}>
-                  {area && visibleSeries.length <= 2 && origIdx === 0 && d && firstIdx >= 0 && lastIdx >= 0 ? (
-                    <path className="craft-line__area" d={`${d} L${xPx(lastIdx).toFixed(1)},${baseY} L${xPx(firstIdx).toFixed(1)},${baseY} Z`} />
-                  ) : null}
+                  {areaD ? <path className="craft-line__area" d={areaD} /> : null}
                   {d ? <path className="craft-line__path" d={d} /> : null}
                 </g>
               );
@@ -329,15 +377,15 @@ export function InteractiveLineChart({
 
           {/* Perfect-circle HTML endpoint / active point markers — never stretched or SVG-clipped */}
           <div className="craft-iline__markers" aria-hidden="true">
-            {hoverIdx != null ? (
-              <div className="craft-iline__crosshair" style={{ left: `${pctX(hoverIdx)}%` }} />
+            {focusIdx != null ? (
+              <div className="craft-iline__crosshair" style={{ left: `${pctX(focusIdx)}%` }} />
             ) : null}
             {visibleSeries.map((s) => {
               const origIdx = activeSeries.indexOf(s);
               const cls = s.className ?? `craft-series-${(origIdx % 6) + 1}`;
               const markerIdx =
-                hoverIdx != null
-                  ? hoverIdx
+                focusIdx != null
+                  ? focusIdx
                   : s.values.map((v, i) => (v == null ? -1 : i)).reduce((a, b) => Math.max(a, b), -1);
               if (markerIdx < 0) return null;
               const val = s.values[markerIdx];
@@ -345,7 +393,7 @@ export function InteractiveLineChart({
               return (
                 <span
                   key={s.name}
-                  className={['craft-iline__marker', hoverIdx != null ? 'is-active' : '', cls].filter(Boolean).join(' ')}
+                  className={['craft-iline__marker', focusIdx != null ? 'is-active' : '', cls].filter(Boolean).join(' ')}
                   style={{
                     left: `${pctX(markerIdx)}%`,
                     top: `${pctY(val)}%`,

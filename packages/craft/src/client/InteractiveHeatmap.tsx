@@ -73,6 +73,7 @@ export function InteractiveHeatmap({
   const [pinned, setPinned] = useState<{ ri: number; ci: number } | null>(null);
 
   const active = hovered ?? pinned ?? initialCell;
+  const activeIsPinned = Boolean(pinned && active && active.ri === pinned.ri && active.ci === pinned.ci);
   const activeRow = active ? rows[active.ri] : null;
   const activeCol = active ? columns[active.ci] : null;
   const activeVal = active && activeRow ? activeRow.values[active.ci] : null;
@@ -160,7 +161,7 @@ export function InteractiveHeatmap({
                 <strong>{activeDetail?.title ?? activeRowName}</strong>
                 <span className="craft-iheat__sep" aria-hidden="true">·</span>
                 <span className="craft-iheat__col-badge">{activeCol}</span>
-                {pinned ? <span className="craft-iheat__pin-tag">Pinned</span> : null}
+                {activeIsPinned ? <span className="craft-iheat__pin-tag">Pinned</span> : null}
               </div>
               <div className="craft-iheat__inspector-val">{fmt(activeVal, { unit, digits, compact })}</div>
             </div>
