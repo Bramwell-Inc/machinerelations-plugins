@@ -10,5 +10,5 @@ export { ChartBlock } from './ChartBlock.js';
 export type { ChartBlockProps } from './ChartBlock.js';
 export { Stat, StatRow } from '../article/components.js';
 export type { StatProps, StatRowProps } from '../article/components.js';
-export { fmt, niceTicks } from './scale.js';
+export { fmt, niceTicks, niceLogTicks, logTransform } from './scale.js';
 export type { FormatOptions } from './scale.js';

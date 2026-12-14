@@ -13,6 +13,25 @@ export function niceTicks(min: number, max: number, count = 4): number[] {
   return out;
 }
 
+/** Smooth log10(v + 1) transform that maps 0 cleanly to 0 while separating multi-order-of-magnitude series. */
+export function logTransform(v: number): number {
+  return Math.log10(Math.max(0, v) + 1);
+}
+
+/** Round base-10 ticks covering [0, max] for a log10(v + 1) axis. */
+export function niceLogTicks(max: number, maxTicks = 6): number[] {
+  if (!Number.isFinite(max) || max <= 0) return [0, 10];
+  const topExp = Math.max(1, Math.ceil(Math.log10(max + 1)));
+  const all: number[] = [0];
+  for (let e = 1; e <= topExp; e++) all.push(10 ** e);
+  if (all.length <= maxTicks) return all;
+  const stride = Math.ceil((all.length - 1) / (maxTicks - 1));
+  const picked = [0];
+  for (let i = stride; i < all.length - 1; i += stride) picked.push(all[i]);
+  picked.push(all[all.length - 1]);
+  return picked;
+}
+
 export interface FormatOptions { unit?: string; digits?: number; compact?: boolean }
 export function fmt(n: number | null | undefined, { unit = '', digits, compact }: FormatOptions = {}): string {
   if (n == null || !Number.isFinite(n)) return '—';
