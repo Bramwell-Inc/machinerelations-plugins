@@ -44,6 +44,17 @@ runs:
           node "$GITHUB_ACTION_PATH/resolve.mjs"
         fi
     - if: steps.resolve.outputs.skip == ''
+      id: browser
+      shell: bash
+      run: |
+        chrome="${CHROME_BIN:-/usr/bin/google-chrome}"
+        if [ -x "$chrome" ]; then
+          echo "system_chrome=$chrome" >> "$GITHUB_OUTPUT"
+          echo "page-check: using runner Chrome at $chrome (skipping 307 MB Playwright download/cache)"
+        else
+          echo "system_chrome=" >> "$GITHUB_OUTPUT"
+        fi
+    - if: steps.resolve.outputs.skip == '' && steps.browser.outputs.system_chrome == ''
       id: pw-cache
       uses: actions/cache@v4
       with:
@@ -52,9 +63,11 @@ runs:
     - if: steps.resolve.outputs.skip == ''
       shell: bash
       working-directory: ${{ github.action_path }}/runtime
+      env:
+        PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
       run: |
         for i in 1 2 3; do npm ci --no-audit --no-fund && break; sleep $((i * 10)); done
-        if [ "${{ steps.pw-cache.outputs.cache-hit }}" != "true" ]; then
+        if [ -z "${{ steps.browser.outputs.system_chrome }}" ] && [ "${{ steps.pw-cache.outputs.cache-hit }}" != "true" ]; then
           for i in 1 2 3; do npx playwright install chromium && break; sleep $((i * 10)); done
         fi
     - if: steps.resolve.outputs.skip == ''
@@ -63,6 +76,7 @@ runs:
       env:
         GITHUB_TOKEN: ${{ github.token }}
         PR: ${{ github.event.pull_request.number }}
+        CHROMIUM_PATH: ${{ steps.browser.outputs.system_chrome }}
       run: |
         node "$GITHUB_ACTION_PATH/outcome.mjs" --reset page-check-report
         set +e
