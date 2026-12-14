@@ -1,14 +1,7 @@
 # The org-required page check. An org ruleset ("Require workflows to pass") points at this file, so it runs
 # on every pull request of every repo in the org. Another org keeps its own copy of this caller; the code
 # comes from actions/page-check here.
-# The pull request comment is clean, blocking, or not judged. Not judged (no site, preview refused,
-# preview not built, no production to compare, or the checker did not finish) passes the job and is a
-# separate result from clean. Only blocking fails the job. Requiring this workflow does not judge a push
-# straight to the default branch, and it does not make a not-judged run into a reading of the pages.
-# The shared merge gate counts a skipped Page check as passed and does not require this check to be present. Preview trust is per Vercel project.
-# Sampling limits are in the page-check reference, plugins/machine-relations-index/skills/page-check/references/how-it-works.md.
-# No stored secret: GitHub's own token finds the preview, and the run's OIDC identity gets past preview
-# protection on Vercel projects that trust the org's GitHub Actions. ANTHROPIC_API_KEY is optional (taste notes).
+# The pull request comment is clean, blocking, or not judged. Only blocking fails the job.
 name: Page check
 on:
   pull_request:
@@ -23,13 +16,51 @@ concurrency:
   group: page-check-${{ github.repository }}-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 jobs:
+  # Wait for the Vercel preview on ubuntu-slim ($0.002/min, 3x cheaper) so ubuntu-latest
+  # never burns minutes polling while Vercel builds, and never boots on skipped runs.
+  resolve:
+    if: github.repository != 'Bramwell-Inc/machinerelations-plugins' && github.repository != 'Bramwell-Inc/jarvis' && github.repository != 'Bramwell-Inc/brain' && github.repository != 'Bramwell-Inc/machinerelations.ai' && github.repository != 'Bramwell-Inc/presspool-data' && github.repository != 'Bramwell-Inc/schema' && github.repository != 'Bramwell-Inc/answer-video'
+    runs-on: ubuntu-slim
+    timeout-minutes: 30
+    outputs:
+      url: ${{ steps.resolve.outputs.url }}
+      base: ${{ steps.resolve.outputs.base }}
+      skip: ${{ steps.resolve.outputs.skip }}
+      detail: ${{ steps.resolve.outputs.detail }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: Bramwell-Inc/machinerelations-plugins
+          ref: main
+          sparse-checkout: actions/page-check
+          path: .page-check-action
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - id: resolve
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: node .page-check-action/actions/page-check/resolve.mjs
+      - if: steps.resolve.outputs.skip != '' && github.event_name == 'pull_request'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          SKIP: ${{ steps.resolve.outputs.skip }}
+          SKIP_DETAIL: ${{ steps.resolve.outputs.detail }}
+        run: node .page-check-action/actions/page-check/comment.mjs page-check-report
+
   page-check:
-    # The skills repo is not a site. Runs on drafts too: the org ruleset never delivers ready_for_review,
-    # so a draft-only head would otherwise reach a merge gate with a skipped page check.
-    if: github.repository != 'Bramwell-Inc/machinerelations-plugins' && github.repository != 'Bramwell-Inc/jarvis' && github.repository != 'Bramwell-Inc/brain' && github.repository != 'Bramwell-Inc/machinerelations.ai' && github.repository != 'Bramwell-Inc/presspool-data' && github.repository != 'Bramwell-Inc/schema'
+    needs: resolve
+    if: needs.resolve.result == 'success' && needs.resolve.outputs.skip == '' && needs.resolve.outputs.url != ''
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 30
     steps:
       - uses: Bramwell-Inc/machinerelations-plugins/actions/page-check@main
         with:
           anthropic-api-key: ${{ secrets.ANTHROPIC_API_KEY }}
+          resolved-url: ${{ needs.resolve.outputs.url }}
+          resolved-base: ${{ needs.resolve.outputs.base }}
+          resolved-skip: ${{ needs.resolve.outputs.skip }}
+          resolved-detail: ${{ needs.resolve.outputs.detail }}
