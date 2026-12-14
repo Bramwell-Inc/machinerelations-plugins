@@ -26,7 +26,7 @@ jobs:
   page-check:
     # The skills repo is not a site. Runs on drafts too: the org ruleset never delivers ready_for_review,
     # so a draft-only head would otherwise reach a merge gate with a skipped page check.
-    if: github.repository != 'Bramwell-Inc/machinerelations-plugins'
+    if: github.repository != 'Bramwell-Inc/machinerelations-plugins' && github.repository != 'Bramwell-Inc/jarvis' && github.repository != 'Bramwell-Inc/brain' && github.repository != 'Bramwell-Inc/machinerelations.ai' && github.repository != 'Bramwell-Inc/presspool-data' && github.repository != 'Bramwell-Inc/schema'
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:

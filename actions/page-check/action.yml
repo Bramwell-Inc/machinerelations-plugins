@@ -20,6 +20,7 @@ runs:
         SHA: ${{ github.event.pull_request.head.sha || github.sha }}
       run: node "$GITHUB_ACTION_PATH/resolve.mjs"
     - if: steps.resolve.outputs.skip == ''
+      id: pw-cache
       uses: actions/cache@v4
       with:
         path: ~/.cache/ms-playwright
@@ -29,13 +30,9 @@ runs:
       working-directory: ${{ github.action_path }}/runtime
       run: |
         for i in 1 2 3; do npm ci --no-audit --no-fund && break; sleep $((i * 10)); done
-        # The browser comes from Playwright's CDN; the system libraries come from apt. They are separate
-        # steps so an apt outage can't cost the browser: on 2026-11-11 the runner's apt mirrors failed DNS,
-        # --with-deps spent three 10-minute attempts on apt, never downloaded Chromium, and every PR waited
-        # 30+ minutes for "not judged". GitHub's runner images ship Chrome, so its libraries are normally
-        # present; install-deps is bounded and best effort.
-        for i in 1 2 3; do npx playwright install chromium && break; sleep $((i * 10)); done
-        timeout -k 10 180 npx playwright install-deps chromium || echo "::warning::playwright install-deps did not finish in 180s; launching Chromium with the runner's own libraries"
+        if [ "${{ steps.pw-cache.outputs.cache-hit }}" != "true" ]; then
+          for i in 1 2 3; do npx playwright install chromium && break; sleep $((i * 10)); done
+        fi
     - if: steps.resolve.outputs.skip == ''
       id: check
       shell: bash
@@ -49,7 +46,7 @@ runs:
         # Files this pull request edits: their pages are always read, and the first few rendered.
         : > page-check-changed.txt
         if [ -n "$PR" ]; then gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --jq '.[].filename' > page-check-changed.txt 2>/dev/null; fi
-        node "$RUNTIME/page-check.mjs" --access "$GITHUB_ACTION_PATH/access.mjs" --changed page-check-changed.txt --url "${{ steps.resolve.outputs.url }}" --base "${{ steps.resolve.outputs.base }}" --out page-check-report
+        node "$RUNTIME/page-check.mjs" --access "$GITHUB_ACTION_PATH/access.mjs" --changed page-check-changed.txt --url "${{ steps.resolve.outputs.url }}" --base "${{ steps.resolve.outputs.base }}" --sweep 200 --max-types 8 --out page-check-report
         echo "checker_exit=$?" >> "$GITHUB_OUTPUT"
         exit 0
     - if: steps.resolve.outputs.skip == '' && hashFiles('page-check-report/report.json') != ''
@@ -72,7 +69,7 @@ runs:
       with:
         name: page-check-report
         path: page-check-report
-        retention-days: 14
+        retention-days: 3
         if-no-files-found: ignore
     - if: steps.resolve.outcome == 'success'
       shell: bash
