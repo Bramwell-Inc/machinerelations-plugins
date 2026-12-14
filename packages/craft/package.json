@@ -1,7 +1,7 @@
 {
   "name": "@bramwell/craft",
-  "version": "0.2.1",
-  "description": "The shared craft layer for Bramwell and AuthorityTech properties: semantic tokens, a markdown-to-React article renderer with Figure, Callout, PullQuote, DataTable, Stat and Chart blocks, server-rendered chart primitives, a share-card kit for satori, and a reduced-motion-first motion layer.",
+  "version": "0.3.0",
+  "description": "Headless shared utilities for Bramwell and AuthorityTech properties: Markdown directive parser (renderArticle / toPlainMarkdown), Satori OG share-card generator, and unstyled data, sorting, filtering, accessibility, and theme persistence helpers.",
   "license": "UNLICENSED",
   "type": "module",
   "sideEffects": [
@@ -11,6 +11,10 @@
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./headless": {
+      "types": "./dist/headless/index.d.ts",
+      "default": "./dist/headless/index.js"
     },
     "./article": {
       "types": "./dist/article/index.d.ts",
@@ -32,6 +36,7 @@
       "types": "./dist/client/index.d.ts",
       "default": "./dist/client/index.js"
     },
+    "./base.css": "./dist/base.css",
     "./craft.css": "./dist/craft.css",
     "./tokens.css": "./dist/tokens.css",
     "./package.json": "./package.json"
