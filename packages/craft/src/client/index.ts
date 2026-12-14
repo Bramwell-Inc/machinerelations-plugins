@@ -1,6 +1,10 @@
 'use client';
 export { ThemeToggle, applyTheme } from './ThemeToggle.js';
 export type { ThemeToggleProps, ThemeChoice } from './ThemeToggle.js';
+export { useTheme } from './useTheme.js';
+export type { UseThemeOptions, UseThemeReturn } from './useTheme.js';
+export { useTableState } from './useTableState.js';
+export type { UseTableStateOptions } from './useTableState.js';
 export { InteractiveLineChart } from './InteractiveLineChart.js';
 export type { InteractiveLineChartProps, InteractiveSeries, ChartTab } from './InteractiveLineChart.js';
 export { InteractiveDataTable } from './InteractiveDataTable.js';
