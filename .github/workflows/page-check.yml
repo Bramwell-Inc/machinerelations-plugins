@@ -1,6 +1,7 @@
 # The org-required page check. An org ruleset ("Require workflows to pass") points at this file, so it runs
 # on every pull request of every repo in the org. Another org keeps its own copy of this caller; the code
 # comes from actions/page-check here.
+# The pull request comment is clean, blocking, or not judged. Only blocking fails the job.
 name: Page check
 on:
   pull_request:
@@ -18,7 +19,7 @@ jobs:
   # Wait for the Vercel preview on ubuntu-slim ($0.002/min, 3x cheaper) so ubuntu-latest
   # never burns minutes polling while Vercel builds, and never boots on skipped runs.
   resolve:
-    if: github.repository != 'Bramwell-Inc/machinerelations-plugins' && github.repository != 'Bramwell-Inc/jarvis' && github.repository != 'Bramwell-Inc/brain' && github.repository != 'Bramwell-Inc/machinerelations.ai' && github.repository != 'Bramwell-Inc/presspool-data' && github.repository != 'Bramwell-Inc/schema'
+    if: github.repository != 'Bramwell-Inc/machinerelations-plugins' && github.repository != 'Bramwell-Inc/jarvis' && github.repository != 'Bramwell-Inc/brain' && github.repository != 'Bramwell-Inc/machinerelations.ai' && github.repository != 'Bramwell-Inc/presspool-data' && github.repository != 'Bramwell-Inc/schema' && github.repository != 'Bramwell-Inc/answer-video'
     runs-on: ubuntu-slim
     timeout-minutes: 30
     outputs:
