@@ -72,3 +72,121 @@
 .craft-heat__cell[data-strong] { color: var(--craft-bg); }
 .craft-heat__cell[data-empty] { background: transparent; color: var(--craft-fg-3); box-shadow: inset 0 0 0 1px var(--craft-line); }
 @media (max-width: 639.98px) { .craft-heat { font-size: 0.75rem; } .craft-heat__cell { min-height: 2rem; font-size: 0.6875rem; } }
+
+/* Interactive line chart: crosshair, floating tooltip, scale switch, clickable series legend. */
+.craft-iline__header { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 0.75rem 1rem; margin-block-end: 0.75rem; }
+.craft-iline__header .craft-chart__title { margin-block-end: 0; }
+.craft-iline__titles { display: grid; gap: 0.25rem; min-width: 0; }
+.craft-iline__subtitle { font-size: 0.8125rem; color: var(--craft-fg-3); }
+.craft-iline__controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.craft-segmented { display: inline-flex; padding: 2px; border: 1px solid var(--craft-line); border-radius: var(--craft-radius-sm); background: var(--craft-surface); gap: 2px; }
+.craft-segmented__btn {
+  appearance: none; border: 0; background: transparent; color: var(--craft-fg-2); cursor: pointer;
+  font-family: var(--craft-font-mono); font-size: 0.72rem; letter-spacing: 0.04em; text-transform: uppercase;
+  padding: 0.3rem 0.65rem; border-radius: calc(var(--craft-radius-sm) - 2px); line-height: 1.2;
+}
+.craft-segmented__btn:hover { color: var(--craft-fg); }
+.craft-segmented__btn[aria-pressed="true"],
+.craft-segmented__btn[aria-selected="true"] { background: var(--craft-fg); color: var(--craft-bg); }
+.craft-segmented__btn:focus-visible { outline: 2px solid var(--craft-accent); outline-offset: 1px; }
+
+.craft-iline__readout {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 1rem;
+  padding: 0.45rem 0.75rem; margin-block-end: 0.75rem;
+  border: 1px solid var(--craft-line); border-radius: var(--craft-radius-sm);
+  background: var(--craft-surface); font-size: 0.8125rem;
+}
+.craft-iline__readout-date { font-family: var(--craft-font-mono); font-size: 0.75rem; color: var(--craft-fg-3); letter-spacing: 0.03em; }
+.craft-iline__readout-items { display: flex; flex-wrap: wrap; gap: 0.35rem 1rem; }
+.craft-iline__readout-item { display: inline-flex; align-items: center; gap: 0.35rem; color: var(--craft-fg-2); }
+.craft-iline__readout-val { font-family: var(--craft-font-mono); font-variant-numeric: tabular-nums; color: var(--craft-fg); font-weight: 600; }
+.craft-iline__dot-inline { display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--craft-series, var(--craft-accent)); flex-shrink: 0; }
+
+.craft-iline__stage { position: relative; cursor: crosshair; touch-action: pan-y; outline: none; }
+.craft-iline__stage:focus-visible { outline: 2px solid var(--craft-accent); outline-offset: 2px; border-radius: var(--craft-radius-sm); }
+.craft-iline__markers { position: absolute; inset: 0; pointer-events: none; }
+.craft-iline__crosshair { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--craft-line-strong); transform: translateX(-0.5px); }
+.craft-iline__marker {
+  position: absolute; width: 7px; height: 7px; border-radius: 50%;
+  background: var(--craft-series, var(--craft-accent));
+  border: 1.5px solid var(--craft-bg);
+  transform: translate(-50%, -50%);
+}
+.craft-iline__marker.is-active { width: 10px; height: 10px; box-shadow: 0 0 0 3px color-mix(in srgb, var(--craft-series, var(--craft-accent)) 28%, transparent); }
+
+.craft-iline__tooltip {
+  position: absolute; top: 0.5rem; z-index: 10; pointer-events: none;
+  min-width: 11.5rem; max-width: 17rem;
+  padding: 0.6rem 0.75rem;
+  background: color-mix(in srgb, var(--craft-surface) 94%, transparent);
+  border: 1px solid var(--craft-line-strong);
+  border-radius: var(--craft-radius);
+  box-shadow: 0 10px 28px color-mix(in srgb, var(--craft-bg) 45%, transparent);
+  backdrop-filter: blur(8px);
+}
+.craft-iline__tooltip.is-right { transform: translateX(0.75rem); }
+.craft-iline__tooltip.is-left { transform: translateX(calc(-100% - 0.75rem)); }
+.craft-iline__tooltip-head { font-family: var(--craft-font-mono); font-size: 0.72rem; letter-spacing: 0.04em; text-transform: uppercase; color: var(--craft-fg-3); margin-block-end: 0.4rem; padding-block-end: 0.3rem; border-bottom: 1px solid var(--craft-line); }
+.craft-iline__tooltip-rows { display: grid; gap: 0.25rem; }
+.craft-iline__tooltip-row { display: flex; align-items: baseline; justify-content: space-between; gap: 0.75rem; font-size: 0.78rem; }
+.craft-iline__tooltip-label { display: inline-flex; align-items: center; gap: 0.4rem; color: var(--craft-fg-2); min-width: 0; }
+.craft-iline__tooltip-val { font-family: var(--craft-font-mono); font-variant-numeric: tabular-nums; color: var(--craft-fg); white-space: nowrap; }
+.craft-delta-pos { color: var(--craft-pos); font-size: 0.72rem; }
+.craft-delta-neg { color: var(--craft-neg); font-size: 0.72rem; }
+
+.craft-iline__legend { gap: 0.4rem 0.5rem; }
+.craft-iline__legend-btn {
+  appearance: none; border: 1px solid var(--craft-line); background: var(--craft-surface);
+  color: var(--craft-fg); cursor: pointer; font: inherit; font-size: 0.78rem;
+  display: inline-flex; align-items: center; gap: 0.35rem;
+  padding: 0.25rem 0.6rem; border-radius: 999px;
+}
+.craft-iline__legend-btn:hover { border-color: var(--craft-line-strong); }
+.craft-iline__legend-btn.is-muted { opacity: 0.42; background: transparent; }
+.craft-iline__legend-btn:focus-visible { outline: 2px solid var(--craft-accent); outline-offset: 1px; }
+.craft-iline__reset {
+  appearance: none; border: 0; background: transparent; color: var(--craft-accent-ink);
+  cursor: pointer; font-family: var(--craft-font-mono); font-size: 0.75rem; text-decoration: underline; padding: 0.25rem 0.4rem;
+}
+
+/* Interactive heatmap cells & evidence inspector. */
+.craft-iheat__cell {
+  appearance: none; border: 0; cursor: pointer; width: 100%;
+  transition: transform var(--craft-dur) var(--craft-ease), box-shadow var(--craft-dur) var(--craft-ease);
+}
+.craft-iheat__cell:hover,
+.craft-iheat__cell[data-active] { box-shadow: inset 0 0 0 1.5px var(--craft-fg); }
+.craft-iheat__cell[data-pinned] { box-shadow: inset 0 0 0 2px var(--craft-fg), 0 0 0 1px var(--craft-accent); }
+.craft-iheat__cell:focus-visible { outline: 2px solid var(--craft-accent); outline-offset: 1px; }
+.craft-heat__col[data-active],
+.craft-heat__row[data-active] { color: var(--craft-fg); font-weight: 600; }
+
+.craft-iheat__inspector {
+  margin-block-start: 0.85rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--craft-line);
+  border-radius: var(--craft-radius);
+  background: var(--craft-surface);
+  display: grid;
+  gap: 0.4rem;
+}
+.craft-iheat__inspector-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.5rem 1rem; }
+.craft-iheat__inspector-title { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; color: var(--craft-fg); font-size: 0.9375rem; }
+.craft-iheat__sep { color: var(--craft-fg-3); }
+.craft-iheat__col-badge {
+  font-family: var(--craft-font-mono); font-size: 0.72rem; letter-spacing: 0.04em; text-transform: uppercase;
+  padding: 0.15rem 0.45rem; border-radius: var(--craft-radius-sm); background: var(--craft-surface-2); color: var(--craft-fg-2);
+}
+.craft-iheat__pin-tag {
+  font-family: var(--craft-font-mono); font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.05em;
+  padding: 0.1rem 0.4rem; border-radius: 999px; border: 1px solid var(--craft-accent); color: var(--craft-accent-ink);
+}
+.craft-iheat__inspector-val { font-family: var(--craft-font-mono); font-size: 1.125rem; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--craft-fg); }
+.craft-iheat__inspector-summary { margin: 0; font-size: 0.875rem; line-height: 1.5; color: var(--craft-fg-2); }
+.craft-iheat__inspector-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; font-size: 0.78rem; }
+.craft-iheat__inspector-meta { color: var(--craft-fg-3); font-family: var(--craft-font-mono); margin: 0; }
+.craft-iheat__inspector-link { color: var(--craft-accent-ink); text-decoration: underline; text-underline-offset: 0.18em; font-weight: 500; }
+
+@media (max-width: 639.98px) {
+  .craft-iline__tooltip { display: none; }
+}

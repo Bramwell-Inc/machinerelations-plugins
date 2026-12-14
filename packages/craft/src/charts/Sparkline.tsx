@@ -21,7 +21,7 @@ export function Sparkline({ values, area = true, dot = true, width, height, labe
   const { line, area: areaPath, end } = sparkPath(values);
   const style = { ...(width ? { '--craft-spark-w': width } : {}), ...(height ? { '--craft-spark-h': height } : {}) } as CSSProperties;
   return (
-    <svg className={['craft-spark', className].filter(Boolean).join(' ')} viewBox="0 0 100 30" preserveAspectRatio="none" role="img" aria-label={label} style={style}>
+    <svg className={['craft-spark', className].filter(Boolean).join(' ')} viewBox="-2 -2 104 34" preserveAspectRatio="none" role="img" aria-label={label} style={style}>
       {area && areaPath ? <path className="craft-spark__area" d={areaPath} /> : null}
       {line ? <path className="craft-spark__line" d={line} /> : null}
       {dot && end ? <circle className="craft-spark__dot" cx={end.x} cy={end.y} r="1.6" vectorEffect="non-scaling-stroke" /> : null}

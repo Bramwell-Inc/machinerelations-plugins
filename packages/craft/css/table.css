@@ -93,3 +93,67 @@
   .craft-table-wrap[data-collapse="cards"] .craft-table tr[data-hl] td:first-child { box-shadow: none; padding-inline-start: 0; }
   .craft-table-wrap[data-collapse="cards"] .craft-table tr[data-hl] { box-shadow: inset 2px 0 0 var(--craft-accent); padding-inline-start: 0.6rem; }
 }
+
+/* Interactive DataTable toolbar, baseline-locked sort headers, facet pills, and pager. */
+.craft-itable { display: grid; gap: 0.9rem; }
+.craft-itable__wrap { margin-block: 0; }
+.craft-itable__toolbar { display: grid; gap: 0.75rem; }
+.craft-itable__top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.65rem 1rem; }
+.craft-itable__search-wrap { position: relative; flex: 1 1 16rem; max-width: 28rem; }
+.craft-itable__search {
+  width: 100%; box-sizing: border-box;
+  padding: 0.55rem 2rem 0.55rem 0.85rem;
+  border: 1px solid var(--craft-line-strong); border-radius: var(--craft-radius-sm);
+  background: var(--craft-surface); color: var(--craft-fg);
+  font: inherit; font-size: 0.9rem;
+}
+.craft-itable__search:focus-visible { outline: 2px solid var(--craft-accent); outline-offset: 1px; border-color: var(--craft-accent); }
+.craft-itable__clear {
+  position: absolute; right: 0.4rem; top: 50%; transform: translateY(-50%);
+  appearance: none; border: 0; background: transparent; color: var(--craft-fg-3);
+  cursor: pointer; font-size: 1.1rem; line-height: 1; padding: 0.25rem 0.4rem;
+}
+.craft-itable__clear:hover { color: var(--craft-fg); }
+.craft-itable__meta { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.65rem; }
+.craft-itable__state { font-family: var(--craft-font-mono); font-size: 0.78rem; color: var(--craft-fg-3); font-variant-numeric: tabular-nums; }
+.craft-itable__reset {
+  appearance: none; border: 1px solid var(--craft-line-strong); background: transparent; color: var(--craft-fg-2);
+  cursor: pointer; font-family: var(--craft-font-mono); font-size: 0.72rem; letter-spacing: 0.04em; text-transform: uppercase;
+  padding: 0.25rem 0.55rem; border-radius: var(--craft-radius-sm);
+}
+.craft-itable__reset:hover { color: var(--craft-fg); border-color: var(--craft-fg-3); }
+
+.craft-itable__facets { display: grid; gap: 0.5rem; }
+.craft-itable__facet { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.6rem; }
+.craft-itable__facet-label {
+  font-family: var(--craft-font-mono); font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase;
+  color: var(--craft-fg-3); min-width: 4.5rem;
+}
+.craft-itable__pills { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.craft-pill {
+  appearance: none; border: 1px solid var(--craft-line); background: var(--craft-surface); color: var(--craft-fg-2);
+  cursor: pointer; font: inherit; font-size: 0.8rem; line-height: 1.25;
+  padding: 0.32rem 0.7rem; border-radius: 999px;
+}
+.craft-pill:hover:not(:disabled) { border-color: var(--craft-line-strong); color: var(--craft-fg); }
+.craft-pill[aria-pressed="true"] { background: var(--craft-fg); color: var(--craft-bg); border-color: var(--craft-fg); }
+.craft-pill:disabled { opacity: 0.4; cursor: not-allowed; }
+.craft-pill:focus-visible { outline: 2px solid var(--craft-accent); outline-offset: 1px; }
+
+.craft-table thead th { vertical-align: middle; }
+.craft-table__sort {
+  appearance: none; border: 0; background: transparent; color: inherit; cursor: pointer;
+  font: inherit; letter-spacing: inherit; text-transform: inherit; line-height: inherit;
+  padding: 0; margin: 0;
+  display: inline-flex; align-items: center; gap: 0.35em; vertical-align: middle;
+}
+.craft-table__sort:hover { color: var(--craft-fg); }
+.craft-table__sort[data-active] { color: var(--craft-fg); }
+.craft-table__sort:focus-visible { outline: 2px solid var(--craft-accent); outline-offset: 2px; border-radius: 2px; }
+.craft-table__sort-icon { font-size: 0.68em; opacity: 0.6; line-height: 1; }
+.craft-table__sort[data-active] .craft-table__sort-icon { opacity: 1; color: var(--craft-accent-ink); }
+
+.craft-itable__empty { text-align: center; padding: 2rem 1rem; color: var(--craft-fg-3); }
+.craft-itable__pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.65rem; padding-block-start: 0.25rem; }
+.craft-itable__pager-info { font-family: var(--craft-font-mono); font-size: 0.78rem; color: var(--craft-fg-3); font-variant-numeric: tabular-nums; }
+.craft-itable__pager-btns { display: inline-flex; gap: 0.4rem; }

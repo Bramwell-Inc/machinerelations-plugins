@@ -103,6 +103,11 @@ npm run pack                   # writes ../../bramwell-craft-<version>.tgz
 
 ## Changes
 
+### 0.2.0
+- Fixed `LineChart` and `Sparkline` SVG `viewBox` padding so endpoint markers (`r="5"` / `r="1.6"`) never clip on the right, top, or bottom edges (e.g. `Dec 6` on Presspool, crawler charts on Paralax).
+- Added `scale="log"` (`log10(v + 1)` with `niceLogTicks`) and per-series `color` overrides to `LineChart`.
+- Shipped three progressive-enhancement client islands under `@bramwell/craft/client`: `InteractiveLineChart` (hover crosshair, auto-flipping tooltip with deltas, `Log / Linear` toggle, clickable series legend, optional metric tabs, crisp HTML circular markers), `InteractiveDataTable` (instant search, multi-facet pill filters, baseline-locked sortable headers with `aria-sort`, pagination, and `data-craft-*` page-check hooks), and `InteractiveHeatmap` (hover/focus/click inspection with evidence drawer).
+
 ### 0.1.3
 - `ScorecardCard` lays its columns and bars out in fixed pixels like `ChartCard`: a Yoga flex item does not shrink by default, so a flex-grown column beside a wide label overflowed the card and its percentage fill ran to the edge. Both cards are now rendered through satori in the tests, and a full bar under the widest label must end inside the card.
 
