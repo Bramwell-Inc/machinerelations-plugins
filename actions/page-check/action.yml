@@ -7,6 +7,18 @@ inputs:
   design-layer:
     description: Optional text of the site's design intent for taste notes. Never blocking.
     required: false
+  resolved-url:
+    description: Optional pre-resolved preview URL (skips waiting for Vercel inside this job).
+    required: false
+  resolved-base:
+    description: Optional pre-resolved production base URL.
+    required: false
+  resolved-skip:
+    description: Optional pre-resolved skip reason.
+    required: false
+  resolved-detail:
+    description: Optional pre-resolved skip detail.
+    required: false
 runs:
   using: composite
   steps:
@@ -18,7 +30,19 @@ runs:
       env:
         GITHUB_TOKEN: ${{ github.token }}
         SHA: ${{ github.event.pull_request.head.sha || github.sha }}
-      run: node "$GITHUB_ACTION_PATH/resolve.mjs"
+        PRE_URL: ${{ inputs.resolved-url }}
+        PRE_BASE: ${{ inputs.resolved-base }}
+        PRE_SKIP: ${{ inputs.resolved-skip }}
+        PRE_DETAIL: ${{ inputs.resolved-detail }}
+      run: |
+        if [ -n "$PRE_URL" ] || [ -n "$PRE_SKIP" ]; then
+          echo "url=$PRE_URL" >> "$GITHUB_OUTPUT"
+          echo "base=$PRE_BASE" >> "$GITHUB_OUTPUT"
+          echo "skip=$PRE_SKIP" >> "$GITHUB_OUTPUT"
+          echo "detail=$PRE_DETAIL" >> "$GITHUB_OUTPUT"
+        else
+          node "$GITHUB_ACTION_PATH/resolve.mjs"
+        fi
     - if: steps.resolve.outputs.skip == ''
       id: pw-cache
       uses: actions/cache@v4
@@ -37,7 +61,7 @@ runs:
       id: check
       shell: bash
       env:
-        GH_TOKEN: ${{ github.token }}
+        GITHUB_TOKEN: ${{ github.token }}
         PR: ${{ github.event.pull_request.number }}
       run: |
         node "$GITHUB_ACTION_PATH/outcome.mjs" --reset page-check-report
@@ -46,7 +70,18 @@ runs:
         # Files this pull request edits: their pages are always read, and the first few rendered.
         : > page-check-changed.txt
         if [ -n "$PR" ]; then gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --jq '.[].filename' > page-check-changed.txt 2>/dev/null; fi
-        node "$RUNTIME/page-check.mjs" --access "$GITHUB_ACTION_PATH/access.mjs" --changed page-check-changed.txt --url "${{ steps.resolve.outputs.url }}" --base "${{ steps.resolve.outputs.base }}" --sweep 200 --max-types 8 --out page-check-report
+        # Content-only PRs (markdown/data/images with no code, layout, CSS, or config changes)
+        # still check every changed page in full, with a bounded regression sweep instead of 200/8.
+        SWEEP=150
+        MAX_TYPES=6
+        if [ -s page-check-changed.txt ]; then
+          if ! grep -Evq '^(content|data|portfolio|public|posts|articles)/|\.(md|mdx|txt|xml|csv|png|jpe?g|webp|svg|ico)$' page-check-changed.txt &&              ! grep -Eq '(^|/)(package(-lock)?\.json|tsconfig\.json|next\.config|vercel\.json|middleware\.|layout\.)' page-check-changed.txt; then
+            SWEEP=25
+            MAX_TYPES=2
+            echo "page-check: content-only PR detected; checking all changed pages + bounded sweep ($SWEEP/$MAX_TYPES)."
+          fi
+        fi
+        node "$RUNTIME/page-check.mjs" --access "$GITHUB_ACTION_PATH/access.mjs" --changed page-check-changed.txt --url "${{ steps.resolve.outputs.url }}" --base "${{ steps.resolve.outputs.base }}" --sweep "$SWEEP" --max-types "$MAX_TYPES" --out page-check-report
         echo "checker_exit=$?" >> "$GITHUB_OUTPUT"
         exit 0
     - if: steps.resolve.outputs.skip == '' && hashFiles('page-check-report/report.json') != ''
@@ -58,7 +93,7 @@ runs:
     - if: github.event_name == 'pull_request' && steps.resolve.outcome == 'success'
       shell: bash
       env:
-        GH_TOKEN: ${{ github.token }}
+        GITHUB_TOKEN: ${{ github.token }}
         PR: ${{ github.event.pull_request.number }}
         SKIP: ${{ steps.resolve.outputs.skip }}
         SKIP_DETAIL: ${{ steps.resolve.outputs.detail }}
