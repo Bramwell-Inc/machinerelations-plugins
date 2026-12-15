@@ -61,12 +61,20 @@ runs:
         path: ~/.cache/ms-playwright
         key: page-check-chromium-1.65.1
     - if: steps.resolve.outputs.skip == ''
+      id: runtime-deps
+      uses: actions/cache@v4
+      with:
+        path: ${{ github.action_path }}/runtime/node_modules
+        key: page-check-runtime-${{ runner.os }}-${{ hashFiles(format('{0}/runtime/package-lock.json', github.action_path)) }}
+    - if: steps.resolve.outputs.skip == '' && (steps.runtime-deps.outputs.cache-hit != 'true' || (steps.browser.outputs.system_chrome == '' && steps.pw-cache.outputs.cache-hit != 'true'))
       shell: bash
       working-directory: ${{ github.action_path }}/runtime
       env:
         PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
       run: |
-        for i in 1 2 3; do npm ci --no-audit --no-fund && break; sleep $((i * 10)); done
+        if [ "${{ steps.runtime-deps.outputs.cache-hit }}" != "true" ]; then
+          for i in 1 2 3; do npm ci --no-audit --no-fund && break; sleep $((i * 10)); done
+        fi
         if [ -z "${{ steps.browser.outputs.system_chrome }}" ] && [ "${{ steps.pw-cache.outputs.cache-hit }}" != "true" ]; then
           for i in 1 2 3; do npx playwright install chromium && break; sleep $((i * 10)); done
         fi
