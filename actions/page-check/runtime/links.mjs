@@ -32,19 +32,25 @@ export function onSite(u, root, own) {
 }
 
 // `get` is a reader (above).
-export async function checkLinks(root, pages, { get }) {
+export async function checkLinks(root, pages, { get, swept }) {
   const origin = new URL(root).origin;
   const defects = []; const all = new Set();
   for (const pg of pages) for (const m of (pg.html || '').matchAll(/href=["'](\/[^"'#?]*)/g)) all.add(m[1]);
   const list = [...all].filter((p) => !SKIP.test(p) && !p.startsWith('/_next')).slice(0, 150);
+  const checked = list.length;
+  let reused = 0;
   await Promise.all(Array.from({ length: 8 }, async () => {
     while (list.length) {
       const p = list.shift();
+      // Only a successful GET of this exact URL in this run answers this link.
+      // Retry failures and redirects; never borrow a result from another deployment.
+      const prior = swept?.get(p);
+      if (prior?.status === 200 && prior.url === root + p) { reused++; continue; }
       const r = await get(root + p);
       // A link that hands off to another site (a redirect out) is that site's to answer; a rate limit is not a broken page.
       const offsite = new URL(r.url).origin !== origin;
       if (!offsite && (r.status === 0 || (r.status >= 400 && r.status !== 429))) defects.push({ kind: 'broken-link', detail: `${p} answered ${r.status || r.error}`, where: p });
     }
   }));
-  return { defects, checked: all.size };
+  return { defects, checked, reused };
 }

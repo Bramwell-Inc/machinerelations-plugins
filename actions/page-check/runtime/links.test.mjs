@@ -69,3 +69,27 @@ test('the checker counts the sitemap hosts as its own when it reads og:image', (
   assert.match(checker, /SITE_HOSTS\.add\(new URL\(l\)\.host\)/);
   assert.match(checker, /onSite\(ogUrl[^)]*\), root, ownHosts\(root\)\)/);
 });
+
+test('reuse direct same-deployment successes only; a failure, redirect or other deployment gets a fresh read', async () => {
+  const calls = [];
+  const swept = new Map([
+    ['/ok', { status: 200, url: root + '/ok' }],
+    ['/gone', { status: 200, url: 'https://other.example.test/gone' }],
+    ['/old', { status: 200, url: root + '/new' }],
+    ['/dead', { status: 0, url: root + '/dead' }],
+  ]);
+  const result = await checkLinks(root, page('/ok', '/ok', '/gone', '/old', '/dead', '/logo.svg', '/_next/style'), {
+    swept, get(url) { calls.push(url); return get(url); },
+  });
+  assert.equal(result.checked, 4);
+  assert.equal(result.reused, 1);
+  assert.deepEqual(calls.sort(), ['/dead', '/gone', '/old'].map(p => root + p));
+  assert.deepEqual(result.defects.map(d => d.where).sort(), ['/dead', '/gone']);
+});
+
+test('report only eligible links within the cap, not every discovered href', async () => {
+  const paths = Array.from({ length: 160 }, (_, i) => `/article-${i}`);
+  const swept = new Map(paths.map(p => [p, { status: 200, url: root + p }]));
+  const result = await checkLinks(root, page(...paths), { swept, get: () => assert.fail('duplicate GET') });
+  assert.deepEqual(result, { defects: [], checked: 150, reused: 150 });
+});

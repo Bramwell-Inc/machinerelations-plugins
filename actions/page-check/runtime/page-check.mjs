@@ -111,7 +111,7 @@ async function sweep(root, list) {
       const r = await get(root + p);
       if (r.status !== 200 || !/html/.test(r.type)) { out.set(p, { status: r.status, size: 0, rich: false, words: [] }); continue; }
       const body = dropElements(r.body, 'script');
-      out.set(p, { status: r.status, size: body.length, rich: /<(table|pre)\b/i.test(body), words: scanWords(htmlText(body)).filter((w) => w.hard) });
+      out.set(p, { status: r.status, url: r.url, size: body.length, rich: /<(table|pre)\b/i.test(body), words: scanWords(htmlText(body)).filter((w) => w.hard) });
     }
   }));
   return out;
@@ -349,8 +349,6 @@ async function checkSvg(ctx, src) {
   return out;
 }
 
-const links = (root, pages) => checkLinks(root, pages, { get });
-
 const slug = (p) => (p === '/' ? 'home' : p.replace(/^\//, '').replace(/[^\w.-]+/g, '_').slice(0, 80));
 
 
@@ -380,7 +378,7 @@ for (const [p, s] of swept) for (const w of s.words) sweepDefects.push({ kind: w
 const browser = await launch();
 const rendered = await renderAll(browser, URL0, picks);
 const machine = await machineChecks(URL0, picks);
-const linkCheck = await links(URL0, picks);
+const linkCheck = await checkLinks(URL0, picks, { get, swept });
 
 // Compare with production: block only what this change adds. What production already shows is reported, never blocking.
 let baseSigs = null; const baseSweepSigs = new Set();
@@ -388,7 +386,7 @@ if (BASE) {
   const flagged = picks.filter((pg) => rendered.some((r) => r.path === pg.path && r.defects.length));
   const baseRendered = flagged.length ? await renderAll(browser, BASE, flagged.map((p) => ({ ...p, html: undefined })), { shots: false }) : [];
   const baseMachine = await machineChecks(BASE, picks.map((p) => ({ ...p, html: undefined })));
-  const baseLinks = await links(BASE, picks);
+  const baseLinks = await checkLinks(BASE, picks, { get });
   const flaggedSweep = [...new Set(sweepDefects.map((d) => d.where))];
   const baseSwept = flaggedSweep.length ? await sweep(BASE, flaggedSweep) : new Map();
   for (const [p, s] of baseSwept) for (const w of s.words) baseSweepSigs.add(`${p}|${w.match}`);
@@ -431,7 +429,7 @@ const blocking = hard.filter((d) => !d.known);
 const productionAccess = await publicAccess(BASE, picks);
 const seconds = Math.round((Date.now() - t0) / 1000);
 const evidence = rendered.map(({ path, view, lab, shot, tableShot, task }) => ({ path, view, lab, shot, tableShot, task }));
-const report = { editorial, evidence, productionAccess, url: URL0, base: BASE || null, seconds, urlCount, typeCount, swept: swept.size, changed: new Set([...changed, ...editorial]).size, sampled: picks.length, renders: rendered.length, linksChecked: linkCheck.checked, blocking, known: hard.filter((d) => d.known), notes };
+const report = { editorial, evidence, productionAccess, url: URL0, base: BASE || null, seconds, urlCount, typeCount, swept: swept.size, changed: new Set([...changed, ...editorial]).size, sampled: picks.length, renders: rendered.length, linksChecked: linkCheck.checked, linksReused: linkCheck.reused, blocking, known: hard.filter((d) => d.known), notes };
 fs.writeFileSync(path.join(OUT, 'report.json'), JSON.stringify(report, null, 2));
 
 // Markdown for the pull request: what blocks, grouped so one template bug reads as one line.
