@@ -51,7 +51,11 @@ test('taste uses direct Anthropic primary and fails over per-request to Vercel A
     if (new URL(url).hostname === 'api.anthropic.com') {
       return new Response(JSON.stringify({ type: 'error', error: { type: 'invalid_request_error', message: 'usage limit reached' } }), { status: 400 });
     }
-    return new Response(JSON.stringify({ model: 'anthropic/claude-haiku-5.5', content: [{ type: 'text', text: 'Nothing to change.' }] }), { status: 200 });
+    return new Response(JSON.stringify({
+      model: 'anthropic/claude-haiku-5.5',
+      content: [{ type: 'text', text: 'Nothing to change.' }],
+      provider_metadata: { gateway: { routing: { finalProvider: 'vertex' } } },
+    }), { status: 200 });
   };
   const res = await callTasteModel({
     content: [{ type: 'text', text: 'review' }],
@@ -61,6 +65,7 @@ test('taste uses direct Anthropic primary and fails over per-request to Vercel A
   });
   assert.equal(res.ok, true);
   assert.equal(res.route, 'vercel-ai-gateway');
+  assert.equal(res.actual_upstream_provider, 'vertexAnthropic');
   assert.equal(res.text, 'Nothing to change.');
   assert.equal(calls.length, 2);
   assert.equal(calls[0].url, 'https://api.anthropic.com/v1/messages');

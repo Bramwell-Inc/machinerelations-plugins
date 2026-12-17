@@ -77,7 +77,9 @@ export function encodeShot(shotPath) {
   const tmpJpg = `${shotPath}.taste.jpg`;
   try {
     for (const [cmd, args] of [
+      ['magick', [shotPath, '-strip', '-resize', '1024x1024>', '-quality', '72', tmpJpg]],
       ['convert', [shotPath, '-strip', '-resize', '1024x1024>', '-quality', '72', tmpJpg]],
+      ['ffmpeg', ['-y', '-loglevel', 'error', '-i', shotPath, '-vf', "scale='min(1024,iw)':-2", '-q:v', '6', tmpJpg]],
       ['sips', ['-s', 'format', 'jpeg', '-s', 'formatOptions', '70', '-Z', '1024', shotPath, '--out', tmpJpg]],
     ]) {
       try {
@@ -146,7 +148,9 @@ export async function callTasteModel({
       if (r.ok) {
         const json = await r.json();
         const text = json?.content?.map((c) => c.text || '').join('').trim() || '';
-        return { ok: true, route: 'vercel-ai-gateway', actual_upstream_provider: 'gateway', actual_model: json?.model || gwModel, text };
+        const rawProv = String(json?.provider_metadata?.gateway?.routing?.finalProvider || json?.provider_metadata?.gateway?.routing?.resolvedProvider || '').trim();
+        const actualProvider = rawProv.toLowerCase() === 'vertex' ? 'vertexAnthropic' : (rawProv || 'gateway');
+        return { ok: true, route: 'vercel-ai-gateway', actual_upstream_provider: actualProvider, actual_model: json?.model || gwModel, text };
       }
       errors.push(`gateway HTTP ${r.status}`);
     } catch (err) {
