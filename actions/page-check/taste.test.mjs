@@ -48,7 +48,7 @@ test('taste uses direct Anthropic primary and fails over per-request to Vercel A
   const calls = [];
   const fetchImpl = async (url, init) => {
     calls.push({ url, headers: init.headers, body: JSON.parse(init.body) });
-    if (url.includes('api.anthropic.com')) {
+    if (new URL(url).hostname === 'api.anthropic.com') {
       return new Response(JSON.stringify({ type: 'error', error: { type: 'invalid_request_error', message: 'usage limit reached' } }), { status: 400 });
     }
     return new Response(JSON.stringify({ model: 'anthropic/claude-haiku-5.5', content: [{ type: 'text', text: 'Nothing to change.' }] }), { status: 200 });
