@@ -2,7 +2,10 @@ name: Machine Relations page check
 description: Renders every page type of this commit's Vercel preview as people see it and as machines read it. The pull request comment says clean, blocking, or not judged. Only blocking fails the job.
 inputs:
   anthropic-api-key:
-    description: Optional. Adds non-blocking taste notes to the PR comment.
+    description: Optional. Adds non-blocking taste notes to the PR comment (direct Anthropic primary).
+    required: false
+  ai-gateway-api-key:
+    description: Optional. Vercel AI Gateway failover key for taste notes when direct Anthropic fails or is unset.
     required: false
   design-layer:
     description: Optional text of the site's design intent for taste notes. Never blocking.
@@ -97,12 +100,15 @@ runs:
         fi
         node "$RUNTIME/page-check.mjs" --access "$GITHUB_ACTION_PATH/access.mjs" --changed page-check-changed.txt --url "${{ steps.resolve.outputs.url }}" --base "${{ steps.resolve.outputs.base }}" --sweep "$SWEEP" --max-types "$MAX_TYPES" --out page-check-report
         echo "checker_exit=$?" >> "$GITHUB_OUTPUT"
+        echo "sweep=$SWEEP" >> "$GITHUB_OUTPUT"
         exit 0
     - if: steps.resolve.outputs.skip == '' && hashFiles('page-check-report/report.json') != ''
       shell: bash
       env:
         ANTHROPIC_API_KEY: ${{ inputs.anthropic-api-key }}
+        AI_GATEWAY_API_KEY: ${{ inputs.ai-gateway-api-key }}
         DESIGN_LAYER: ${{ inputs.design-layer }}
+        PAGE_CHECK_SWEEP: ${{ steps.check.outputs.sweep }}
       run: node "$GITHUB_ACTION_PATH/taste.mjs" page-check-report || true
     - if: github.event_name == 'pull_request' && steps.resolve.outcome == 'success'
       shell: bash
