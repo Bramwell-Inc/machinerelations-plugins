@@ -133,10 +133,10 @@ test('the package workflow dispatches a dry-run inspect and cannot publish from 
   assert.match(yaml, /default:\s*inspect/);
   assert.match(yaml, /- inspect\n\s+- delete-one/);
   assert.doesNotMatch(yaml, /expect_version|expect_concept|expect_doi/);
-  assert.match(yaml, /steps\.trigger\.outputs\.publish == 'true'/);
-  const publishAt = yaml.indexOf('node scripts/publish-release.mjs');
-  const triggerAt = yaml.indexOf('node scripts/release-trigger.mjs');
-  assert.ok(triggerAt !== -1 && publishAt !== -1 && triggerAt < publishAt);
+  // Only a push to main reaches the publisher; it returns at once when the version is already released.
+  const release = yaml.slice(yaml.indexOf('\n  release:\n'), yaml.indexOf('\n  zenodo-draft:\n'));
+  assert.match(release, /\n    if: github\.event_name == 'push' && github\.ref == 'refs\/heads\/main'\n/);
+  assert.match(release, /node scripts\/publish-release\.mjs/);
 });
 
 test('a transport failure after delete is unknown and is not retried', async () => {
