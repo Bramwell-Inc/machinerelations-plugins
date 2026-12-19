@@ -10,14 +10,13 @@ on:
         required: true
         type: string
       action:
-        description: inspect reads only. delete-one removes one listed draft file after the checks pass, and stops if Zenodo returns 500. resume-reviewed publishes draft 24020018 from the reviewed 1.2.3 artifact and refuses while other files remain.
+        description: inspect reads only. delete-one removes one listed draft file after the checks pass, and stops if Zenodo returns 500.
         required: true
         default: inspect
         type: choice
         options:
           - inspect
           - delete-one
-          - resume-reviewed
       file_id:
         description: File id on that draft. Used only when action is delete-one.
         required: false
@@ -79,8 +78,9 @@ jobs:
           path: dist/
           if-no-files-found: error
 
-  # A merged version bump becomes one release. A push that does not change the
-  # package version does not run the publisher.
+  # Every push to main reconciles: the publisher returns at once when main's
+  # version is already released, and otherwise finishes it from whatever Zenodo
+  # holds (published version, open draft, or nothing).
   release:
     needs: package
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
@@ -101,14 +101,7 @@ jobs:
         with:
           name: ${{ needs.package.outputs.artifact }}
           path: dist
-      - id: trigger
-        name: Release only a changed package version
-        run: node scripts/release-trigger.mjs
-        env:
-          RELEASE_EVENT: ${{ github.event_name }}
-          RELEASE_REF: ${{ github.ref }}
       - name: Publish the release
-        if: steps.trigger.outputs.publish == 'true'
         run: node scripts/publish-release.mjs --dist dist
         env:
           GH_TOKEN: ${{ github.token }}
@@ -121,7 +114,7 @@ jobs:
   # unknown and stops; the next write has to read the draft again. It does not
   # delete the deposition or publish.
   zenodo-draft:
-    if: github.event_name == 'workflow_dispatch' && inputs.action != 'resume-reviewed'
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -136,40 +129,9 @@ jobs:
           ACTION: ${{ inputs.action }}
           FILE_ID: ${{ inputs.file_id }}
 
-  # Publish the reviewed 1.2.3 artifact onto the open draft. It downloads the
-  # package artifact tested at 9a3357a. That library.json has null DOIs; the
-  # reserved DOI is written into library.json and SHA256SUMS only after the
-  # draft read confirms it. The zip, archives and SOURCE_COMMIT stay as tested.
-  # It refuses while any file is listed. It does not rerun workflow 42274178672,
-  # call newversion, or delete a file or a GitHub release.
-  resume-reviewed:
-    if: github.event_name == 'workflow_dispatch' && inputs.action == 'resume-reviewed'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-      actions: read
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - name: Refuse a different draft id
-        run: test "${{ inputs.draft_id }}" = "24020018"
-      - uses: actions/download-artifact@v4
-        with:
-          name: machine-relations-index-1.2.3-9a3357a
-          run-id: 42274178672
-          github-token: ${{ github.token }}
-          path: reviewed-dist
-      - name: Publish the reviewed artifact onto the open draft
-        run: node scripts/resume-reviewed.mjs --dist reviewed-dist
-        env:
-          ZENODO_TOKEN: ${{ secrets.ZENODO_TOKEN }}
-          GH_TOKEN: ${{ github.token }}
-
   sync-mr-site:
-    needs: [release, resume-reviewed]
-    if: always() && github.ref == 'refs/heads/main' && (needs.release.result == 'success' || needs.resume-reviewed.result == 'success')
+    needs: release
+    if: github.ref == 'refs/heads/main' && needs.release.result == 'success'
     runs-on: ubuntu-latest
     environment: machine-relations-site
     concurrency:

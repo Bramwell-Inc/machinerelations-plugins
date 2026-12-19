@@ -51,14 +51,22 @@ async function ownedDepositions() {
       const response = await request(url, { headers: zenodoHeaders() });
       const payload = await response.json();
       for (const deposit of Array.isArray(payload) ? payload : payload.hits?.hits ?? []) {
-        if (byId.get(String(deposit.id))?.listStatus === 'published') continue;
-        byId.set(String(deposit.id), { ...deposit, listStatus: status });
+        byId.set(String(deposit.id), { ...deposit, listStatus: depositStatus(deposit) });
       }
       url = nextLink(response.headers.get('link'));
       if (byId.size > 1000) throw new Error('Zenodo deposition list did not end');
     }
   }
   return [...byId.values()];
+}
+
+/**
+ * Published or draft, from the deposit's own flag. Zenodo's ?status=published list also returns open
+ * drafts, so the list a deposit came from says nothing; a missing flag stops the release.
+ */
+export function depositStatus(deposit) {
+  if (typeof deposit.submitted !== 'boolean') throw new Error(`Zenodo deposit ${deposit.id} has no submitted flag`);
+  return deposit.submitted ? 'published' : 'draft';
 }
 
 const isOurs = (deposit) => Array.isArray(deposit.metadata?.keywords) && deposit.metadata.keywords.includes(CONCEPT_MARKER);
