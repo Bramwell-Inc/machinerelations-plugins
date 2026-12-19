@@ -11,7 +11,7 @@ import { chmodSync, mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, w
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { parseChangelog, skillFrontmatter, readCitation } from './library.mjs';
-import { planZenodo, zenodoMetadata, CONCEPT_MARKER } from './publish-release.mjs';
+import { planZenodo, depositStatus, zenodoMetadata, CONCEPT_MARKER } from './publish-release.mjs';
 import { PUBLISHER } from './library.mjs';
 
 test('changelog entries parse newest first with flattened notes', () => {
@@ -53,6 +53,19 @@ test('Zenodo plan: create, new version, reuse draft, adopt, refuse ambiguity', (
   assert.throws(() => planZenodo([ours(), ours({ id: 9 })], '1.0.0'), /more than once/);
 });
 
+// Live 2026-12-19: Zenodo's ?status=published list returned draft 25365123 (state unsubmitted,
+// submitted false), and the planner tried to adopt an unpublished 1.2.11.
+test('a draft listed as published is still a draft', () => {
+  const draft = { id: 25365123, conceptrecid: '23749768', state: 'unsubmitted', submitted: false, metadata: { keywords: [CONCEPT_MARKER], version: '1.2.11' } };
+  const previous = { id: 24522489, conceptrecid: '23749768', state: 'done', submitted: true, metadata: { keywords: [CONCEPT_MARKER], version: '1.2.10' } };
+  assert.equal(depositStatus(draft), 'draft');
+  assert.equal(depositStatus(previous), 'published');
+  const plan = planZenodo([draft, previous].map((d) => ({ ...d, listStatus: depositStatus(d) })), '1.2.11');
+  assert.equal(plan.action, 'reuse-draft');
+  assert.equal(plan.deposit.id, 25365123);
+  assert.throws(() => depositStatus({ id: 1 }), /no submitted flag/);
+});
+
 /** Minimal in-memory Zenodo deposit API. */
 function fakeZenodo() {
   const state = { deposits: new Map(), files: new Map(), nextId: 100, published: [] };
@@ -70,7 +83,8 @@ function fakeZenodo() {
       if (req.headers.authorization !== 'Bearer test-zenodo-token') return send(401, {});
       if (url.pathname === '/api/deposit/depositions' && req.method === 'GET') {
         const status = url.searchParams.get('status');
-        return send(200, [...state.deposits.values()].filter((d) => (status === 'published') === d.submitted).map(view));
+        // Like live Zenodo (2026-12-19): ?status=published also lists open drafts.
+        return send(200, [...state.deposits.values()].filter((d) => status === 'published' || !d.submitted).map(view));
       }
       if (url.pathname === '/api/deposit/depositions' && req.method === 'POST') {
         const id = state.nextId++;
