@@ -5,6 +5,7 @@ name: Auto-merge
 # rules live in the shared workflow every Bramwell and AuthorityTech repo uses;
 # without it, a security fix here had no merger.
 on:
+  workflow_dispatch:
   # The reusable workflow never checks out or executes pull-request code. The
   # target event gives GitHub's token the write permission needed to merge.
   pull_request_target:
