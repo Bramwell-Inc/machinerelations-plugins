@@ -1,6 +1,6 @@
 {
   "name": "@bramwell/craft",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Headless shared utilities for Bramwell and AuthorityTech properties: Markdown directive parser (renderArticle / toPlainMarkdown), Satori OG share-card generator, and unstyled data, sorting, filtering, accessibility, and theme persistence helpers.",
   "license": "UNLICENSED",
   "type": "module",
@@ -75,7 +75,7 @@
     "mdast-util-directive": "^3.1.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
-    "satori": "^0.33.5",
+    "satori": "^0.67.2",
     "typescript": "^5.7.2"
   }
 }

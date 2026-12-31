@@ -90,3 +90,50 @@ test('a full bar under the widest label stays inside the card when satori lays i
     for (const f of fills) assert.ok(f.x + f.width <= CARD.width - CARD.pad, `${f.x}+${f.width} runs past the card's padding`);
   }
 });
+
+// satori reports the box it gave every node, the card's own first. Until 0.42 it sized a box border-box whatever
+// the style said; since then it sizes content-box, as CSS does. A frame of 1200x630 plus its own padding is then
+// 1328x758, and the picture is its top left corner: the right-hand kicker is cut and the domain line is gone.
+const faceFonts = [{ name: 'Face', data: readFileSync(new URL('./fixtures/dm-sans-400.ttf', import.meta.url)), weight: 400, style: 'normal' }]; // DM Sans, OFL 1.1
+const faced = { ...brand, display: 'Face', body: 'Face', mono: 'Face' };
+const laidOut = async (card) => {
+  const boxes = [];
+  await satori(card, { width: CARD.width, height: CARD.height, fonts: faceFonts, onNodeDetected: (box) => boxes.push(box) });
+  return boxes;
+};
+const right = (box) => box.left + box.width;
+const bottom = (box) => box.top + box.height;
+
+test('every card is the picture exactly and keeps all it draws inside the padding when satori lays it out', async () => {
+  const kicker = 'One-Pager \u00b7 Machine Relations';
+  const cards = {
+    HeadlineCard: HeadlineCard({ brand: faced, kicker, title: 'Which sources AI answer engines cite when buyers ask', dek: 'Tier 1 earned media in WSJ, TechCrunch, Wired, and more. Zero monthly retainer, upfront per-placement fees backed by a delivery refund guarantee.', meta: 'Founded 2018' }),
+    NumberCard: NumberCard({ brand: faced, kicker, value: '57 of 688', label: 'publications cited by at least one answer engine in the release', context: 'Machine Relations Index, release 2026-12, 24 buyer markets', meta: 'Dec 2026' }),
+    ChartCard: ChartCard({ brand: faced, kicker, title: 'Top cited sources across answer engines', bars: ['reddit.com', 'wikipedia.org', 'youtube.com', 'techcrunch.com', 'forbes.com', 'linkedin.com'].map((label, i) => ({ label, value: 6 - i, display: `${(6.2 - i).toFixed(2)}%`, hl: i === 0 })), meta: 'Release 2026-12' }),
+    ScorecardCard: ScorecardCard({ brand: faced, kicker: 'AI Visibility Scorecard', subject: 'example.com', score: '100', scoreLabel: 'Strong estimated visibility', rows: [{ label: 'Estimated visibility', value: 100, display: '100 / 100' }, { label: 'Publications identified', value: 25, max: 25, display: '25' }, { label: 'Other publications to consider', value: 2, max: 25, display: '2' }, { label: 'Entity', value: 50 }, { label: 'Citations', value: 80 }], meta: 'Enterprise Software \u00b7 Forbes \u00b7 2026-12-11' }),
+    EntityCard: EntityCard({ brand: faced, kicker, name: 'Curium', descriptor: 'Seed, $9M, led by a synthetic fund', facts: [{ k: 'Round', v: '$9M' }, { k: 'Stage', v: 'Seed' }, { k: 'Founded', v: '2024' }, { k: 'Team', v: '12' }], meta: 'Dec 2026' }),
+  };
+  for (const [name, card] of Object.entries(cards)) {
+    const [frame, ...inside] = await laidOut(card);
+    assert.deepEqual([frame.left, frame.top, frame.width, frame.height], [0, 0, CARD.width, CARD.height], `${name}: the frame is not the picture`);
+    assert.ok(inside.length >= 8, `${name}: satori reported ${inside.length} boxes inside the frame`);
+    for (const box of inside) {
+      const what = `${name}: ${JSON.stringify(box.textContent ?? box.type)} at ${box.left},${box.top}, ${box.width}x${box.height},`;
+      assert.ok(box.left >= CARD.pad - 0.5 && right(box) <= CARD.width - CARD.pad + 0.5, `${what} leaves the padding sideways`);
+      assert.ok(box.top >= CARD.pad - 0.5 && bottom(box) <= CARD.height - CARD.pad + 0.5, `${what} leaves the padding up or down`);
+    }
+  }
+});
+
+test('a kicker or meta too long for its row wraps beside its neighbour and stays in the frame', async () => {
+  const kicker = 'Machine Relations Index \u00b7 Quarterly release notes for every buyer market we publish';
+  const meta = 'Physical Consumer Products \u00b7 The International Journal of Synthetic Fixtures \u00b7 2026-12-11';
+  const boxes = await laidOut(HeadlineCard({ brand: faced, kicker, title: 'A title', meta }));
+  const box = (text) => boxes.find((b) => b.textContent === text);
+  const [name, domain, k, m] = [faced.name, faced.domain, kicker, meta].map(box);
+  for (const [left, wrapped] of [[name, k], [domain, m]]) {
+    assert.ok(wrapped.left - right(left) >= 28 - 0.5, `${JSON.stringify(wrapped.textContent)} starts ${wrapped.left - right(left)}px after its neighbour`);
+    assert.ok(right(wrapped) <= CARD.width - CARD.pad + 0.5 && bottom(wrapped) <= CARD.height - CARD.pad + 0.5, `${JSON.stringify(wrapped.textContent)} leaves the padding`);
+  }
+  assert.ok(name.height < 30 && domain.height < 30, 'the brand line and the domain stay on one line');
+});
