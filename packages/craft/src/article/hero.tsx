@@ -26,7 +26,11 @@ export interface EditorialHeroProps {
 
 const cx = (...parts: Array<string | false | null | undefined>) => parts.filter(Boolean).join(' ');
 
-const norm = (v: string) => v.replace(/\s+/g, ' ').trim().toLowerCase().replace(/[.!?]+$/g, '');
+function norm(v: string): string {
+  let s = v.replace(/\s+/g, ' ').trim().toLowerCase();
+  while (s.endsWith('.') || s.endsWith('!') || s.endsWith('?')) s = s.slice(0, -1);
+  return s;
+}
 
 function isStatObject(stat: ReactNode | EditorialHeroStat | undefined): stat is EditorialHeroStat {
   return !!stat && typeof stat === 'object' && !Array.isArray(stat) && 'value' in stat;
