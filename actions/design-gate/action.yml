@@ -1,0 +1,58 @@
+name: Editorial design gate
+description: Renders preview URLs at 390x844 and 1440x900 and fails on overflow, small touch targets, crowded top nav, concatenated H1s, or unbounded DOM.
+inputs:
+  url:
+    description: Preview origin, e.g. https://preview.example
+    required: true
+  routes:
+    description: Comma-separated paths to check. Defaults to /.
+    required: false
+    default: /
+  config:
+    description: Optional JSON config with per-route DOM caps and kinds (index vs article).
+    required: false
+  artifact-name:
+    description: Name of the uploaded report artifact.
+    required: false
+    default: design-gate-report
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 22
+    - id: browser
+      shell: bash
+      run: |
+        chrome="${CHROME_BIN:-/usr/bin/google-chrome}"
+        if [ -x "$chrome" ]; then
+          echo "system_chrome=$chrome" >> "$GITHUB_OUTPUT"
+        else
+          echo "system_chrome=" >> "$GITHUB_OUTPUT"
+        fi
+    - if: steps.browser.outputs.system_chrome == ''
+      uses: actions/cache@v4
+      with:
+        path: ~/.cache/ms-playwright
+        key: design-gate-chromium-1.65.1
+    - shell: bash
+      working-directory: ${{ github.action_path }}/runtime
+      env:
+        PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
+      run: |
+        npm install --no-audit --no-fund
+        if [ -z "${{ steps.browser.outputs.system_chrome }}" ]; then
+          npx playwright install chromium
+        fi
+    - shell: bash
+      env:
+        CHROMIUM_PATH: ${{ steps.browser.outputs.system_chrome }}
+        DESIGN_GATE_URL: ${{ inputs.url }}
+        DESIGN_GATE_ROUTES: ${{ inputs.routes }}
+        DESIGN_GATE_CONFIG: ${{ inputs.config }}
+      run: node "$GITHUB_ACTION_PATH/gate.mjs" --url "${{ inputs.url }}" --routes "${{ inputs.routes }}" --out design-gate-report
+    - uses: actions/upload-artifact@v4
+      with:
+        name: ${{ inputs.artifact-name }}
+        path: design-gate-report
+        if-no-files-found: ignore

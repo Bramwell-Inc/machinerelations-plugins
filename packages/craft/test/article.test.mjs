@@ -62,7 +62,7 @@ test('markdown renders to React with every craft block and no text lost', async 
   assert.match(html, /craft-stat__value">57 of 688<\/span><span class="craft-stat__label">funded startups cited by name<\/span><span class="craft-stat__delta" data-dir="up">\+3/);
   assert.match(html, /<figure class="craft-figure"><img src="\/x\.png" alt="A chart" loading="lazy" decoding="async"\/><figcaption class="craft-figcaption"><p>The <strong>caption<\/strong>\.<\/p>/);
   assert.match(html, /<img src="\/y\.png" alt="Lone image"[^>]*\/><figcaption class="craft-figcaption"><p>Its title is the caption<\/p>/);
-  assert.match(html, /<div class="craft-table-wrap" data-collapse="cards"><table class="craft-table">/);
+  assert.match(html, /<div class="craft-table-wrap" data-collapse="cards" data-cols="3"><table class="craft-table">/);
   assert.match(html, /<th data-num="">Cited<\/th>/);
   assert.match(html, /<td data-label="Engine" data-lead="">ChatGPT<\/td><td data-label="Cited" data-num="">1,204<\/td><td data-label="Rate" data-num="">6\.2%<\/td>/);
   assert.match(html, /<p>::unknown-thing<\/p>/);

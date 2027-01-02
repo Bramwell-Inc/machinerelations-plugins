@@ -1,3 +1,6 @@
 node_modules/
 packages/craft/dist/
+packages/craft/demo/*.html
+actions/design-gate/runtime/node_modules/
+design-gate-report/
 *.tgz

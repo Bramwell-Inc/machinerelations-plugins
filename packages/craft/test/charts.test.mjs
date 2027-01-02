@@ -52,7 +52,7 @@ test('data table marks numerics, leads and highlights', () => {
     columns: [{ key: 'domain', header: 'Domain' }, { key: 'rate', header: 'Rate', num: true, bar: true }],
     rows: [{ domain: 'reddit.com', rate: 6.2 }, { domain: 'x.com', rate: 1 }], highlight: (r) => r.domain === 'x.com',
   }));
-  assert.match(html, /data-collapse="cards" data-sticky=""/);
+  assert.match(html, /data-collapse="cards" data-sticky="" data-cols="3"/);
   assert.match(html, /<caption><span class="craft-kicker">Release 2026-12<\/span>Cited domains<\/caption>/);
   assert.match(html, /<td class="craft-table__rank" data-label="Rank">1<\/td><td data-label="Domain" data-lead="">reddit\.com<\/td><td data-label="Rate" data-num=""><span class="craft-bar" style="--w:62%" aria-hidden="true"><\/span>6\.2<\/td>/);
   assert.match(html, /<tr data-hl=""><td class="craft-table__rank"/);

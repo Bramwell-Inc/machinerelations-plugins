@@ -1,7 +1,7 @@
 {
   "name": "@bramwell/craft",
-  "version": "0.3.1",
-  "description": "Headless shared utilities for Bramwell and AuthorityTech properties: Markdown directive parser (renderArticle / toPlainMarkdown), Satori OG share-card generator, and unstyled data, sorting, filtering, accessibility, and theme persistence helpers.",
+  "version": "0.4.0",
+  "description": "Headless shared utilities for Bramwell and AuthorityTech properties: Markdown directive parser (renderArticle / toPlainMarkdown), Satori OG share-card generator, editorial structure primitives, and unstyled data, sorting, filtering, accessibility, and theme persistence helpers.",
   "license": "UNLICENSED",
   "type": "module",
   "sideEffects": [
@@ -48,6 +48,7 @@
   "scripts": {
     "build": "rm -rf dist && tsc -p tsconfig.json && node scripts/build-css.mjs",
     "test": "npm run build && node --test test/*.test.mjs",
+    "demo": "npm run build && node demo/build.mjs",
     "pack": "npm run build && npm pack --pack-destination ../../"
   },
   "peerDependencies": {

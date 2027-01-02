@@ -4,9 +4,9 @@ name: Craft package
 on:
   push:
     branches: [main]
-    paths: ['packages/craft/**', '.github/workflows/craft.yml']
+    paths: ['packages/craft/**', 'actions/design-gate/**', '.github/workflows/craft.yml']
   pull_request:
-    paths: ['packages/craft/**', '.github/workflows/craft.yml']
+    paths: ['packages/craft/**', 'actions/design-gate/**', '.github/workflows/craft.yml']
 permissions:
   contents: read
 jobs:
@@ -24,6 +24,7 @@ jobs:
           cache-dependency-path: packages/craft/package-lock.json
       - run: npm ci --no-audit --no-fund
       - run: npm test
+      - run: npm run demo
       - run: mkdir -p ../../dist && npm pack --pack-destination ../../dist
       - uses: actions/upload-artifact@v4
         with:

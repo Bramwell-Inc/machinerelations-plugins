@@ -16,8 +16,17 @@
     border: 0;
   }
 
-  .craft-article {
+  .craft-article,
+  .craft-prose {
     overflow-wrap: anywhere;
+    max-width: var(--craft-measure);
+    text-align: left;
+    line-height: var(--craft-leading);
+  }
+
+  .craft-article > * + *,
+  .craft-prose > * + * {
+    margin-block-start: calc(var(--craft-rhythm) * 0.75em);
   }
 
   .craft-article img,
@@ -43,12 +52,77 @@
     font-variant-numeric: tabular-nums;
   }
 
+  .craft-table caption {
+    caption-side: top;
+    text-align: left;
+    margin-block-end: var(--craft-space-3);
+  }
+
+  .craft-table--num,
+  .craft-table [data-num],
+  .craft-stat__value,
+  .craft-hero__stat,
+  .craft-hero__verdict {
+    font-variant-numeric: tabular-nums;
+  }
+
   .craft-table--num {
     text-align: right;
   }
 
+  .craft-table a,
+  .craft-table button,
+  .craft-itable a,
+  .craft-itable button,
+  .craft-itable input,
+  .craft-itable select,
+  .craft-pill,
+  .craft-table__sort,
+  .craft-show-more,
+  .craft-disclosure > summary,
+  .craft-tabs__tab,
+  .craft-hero a,
+  .craft-hero button {
+    min-height: var(--touch-min);
+    min-width: var(--touch-min);
+    box-sizing: border-box;
+  }
+
+  .craft-table a,
+  .craft-itable a,
+  .craft-pill,
+  .craft-table__sort,
+  .craft-show-more,
+  .craft-tabs__tab {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding-inline: var(--craft-space-3);
+  }
+
+  .craft-itable input[type="search"],
+  .craft-itable__search {
+    min-height: var(--touch-min);
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .craft-show-more,
+  .craft-itable__pager-btns {
+    margin-block-start: var(--craft-space-4);
+  }
+
   @media (max-width: 639.98px) {
-    .craft-table-wrap[data-collapse="cards"] .craft-table thead {
+    .craft-table-wrap[data-collapse="cards"]:not([data-cols="1"]):not([data-cols="2"]):not([data-cols="3"]) {
+      overflow-x: visible;
+    }
+
+    .craft-table-wrap[data-collapse="cards"]:not([data-cols="1"]):not([data-cols="2"]):not([data-cols="3"]) .craft-table caption {
+      display: block;
+      width: 100%;
+    }
+
+    .craft-table-wrap[data-collapse="cards"]:not([data-cols="1"]):not([data-cols="2"]):not([data-cols="3"]) .craft-table thead {
       position: absolute;
       width: 1px;
       height: 1px;
@@ -57,15 +131,24 @@
       white-space: nowrap;
     }
 
-    .craft-table-wrap[data-collapse="cards"] .craft-table,
-    .craft-table-wrap[data-collapse="cards"] .craft-table tbody,
-    .craft-table-wrap[data-collapse="cards"] .craft-table tr,
-    .craft-table-wrap[data-collapse="cards"] .craft-table td {
+    .craft-table-wrap[data-collapse="cards"]:not([data-cols="1"]):not([data-cols="2"]):not([data-cols="3"]) .craft-table,
+    .craft-table-wrap[data-collapse="cards"]:not([data-cols="1"]):not([data-cols="2"]):not([data-cols="3"]) .craft-table tbody,
+    .craft-table-wrap[data-collapse="cards"]:not([data-cols="1"]):not([data-cols="2"]):not([data-cols="3"]) .craft-table tr,
+    .craft-table-wrap[data-collapse="cards"]:not([data-cols="1"]):not([data-cols="2"]):not([data-cols="3"]) .craft-table td {
       display: block;
       width: 100%;
     }
 
-    .craft-table-wrap[data-collapse="cards"] .craft-table td[data-label]::before {
+    .craft-table-wrap[data-collapse="cards"]:not([data-cols="1"]):not([data-cols="2"]):not([data-cols="3"]) .craft-table tr {
+      margin-block-end: var(--craft-space-4);
+      padding-block: var(--craft-space-2);
+    }
+
+    .craft-table-wrap[data-collapse="cards"]:not([data-cols="1"]):not([data-cols="2"]):not([data-cols="3"]) .craft-table td {
+      padding-block: var(--craft-space-2);
+    }
+
+    .craft-table-wrap[data-collapse="cards"]:not([data-cols="1"]):not([data-cols="2"]):not([data-cols="3"]) .craft-table td[data-label]::before {
       content: attr(data-label);
       display: block;
       white-space: normal;
@@ -86,6 +169,117 @@
     display: block;
     max-width: 100%;
     height: auto;
+  }
+
+  .craft-hero {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--craft-hero-gap);
+    max-width: var(--craft-measure);
+    text-align: left;
+    padding-block: var(--craft-space-4) var(--craft-space-5);
+  }
+
+  .craft-hero__eyebrow {
+    margin: 0;
+    font-size: 0.875rem;
+    line-height: var(--craft-leading-tight);
+  }
+
+  .craft-hero h1 {
+    margin: 0;
+    font-family: var(--craft-font-display);
+    line-height: var(--craft-leading-tight);
+    font-size: clamp(1.5rem, 4.5vw, 2.5rem);
+  }
+
+  .craft-hero__deck {
+    margin: 0;
+    max-width: var(--craft-measure);
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+    line-height: var(--craft-leading);
+  }
+
+  .craft-hero__verdict,
+  .craft-hero__stat {
+    margin: 0;
+    font-size: clamp(1.25rem, 3.5vw, 1.75rem);
+    line-height: var(--craft-leading-tight);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .craft-hero__cta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--craft-space-3);
+    margin-block-start: var(--craft-space-2);
+  }
+
+  .craft-disclosure {
+    margin-block-start: var(--craft-space-6);
+    max-width: 100%;
+  }
+
+  .craft-disclosure > summary {
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    padding-block: var(--craft-space-2);
+    font-weight: 600;
+  }
+
+  .craft-disclosure__body {
+    padding-block: var(--craft-space-3) var(--craft-space-4);
+    max-width: var(--craft-measure);
+  }
+
+  .craft-tabs {
+    margin-block-start: var(--craft-space-6);
+  }
+
+  .craft-tabs__list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--craft-space-2);
+  }
+
+  .craft-tabs__panel {
+    padding-block-start: var(--craft-space-4);
+  }
+
+  .craft-chart-frame {
+    margin-block: var(--craft-space-5);
+    max-width: 100%;
+  }
+
+  .craft-chart-frame__title {
+    margin: 0 0 var(--craft-space-3);
+    font-family: var(--craft-font-display);
+  }
+
+  .craft-chart-frame__plot {
+    max-width: 100%;
+  }
+
+  .craft-chart-frame__note {
+    margin-block-start: var(--craft-space-3);
+    max-width: var(--craft-measure);
+  }
+
+  .craft-dotplot {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+  }
+
+  .craft-dotplot-fallback {
+    margin-block-start: var(--craft-space-3);
   }
 }
 

@@ -1,0 +1,9 @@
+{
+  "name": "bramwell-design-gate",
+  "private": true,
+  "type": "module",
+  "description": "Playwright runtime for the editorial design gate.",
+  "dependencies": {
+    "playwright": "1.65.1"
+  }
+}

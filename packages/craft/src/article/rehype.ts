@@ -17,7 +17,7 @@ export function slug(text: string): string {
   return dashed.slice(start, end).slice(0, 80);
 }
 
-export function decorateTable(table: Element): { numeric: boolean[] } {
+export function decorateTable(table: Element): { numeric: boolean[]; cols: number } {
   const rows: Element[] = [];
   visit(table, 'element', (el) => { if (el.tagName === 'tr') rows.push(el); });
   const headRow = rows.find((r) => r.children.some((c) => isElement(c, 'th')));
@@ -38,7 +38,7 @@ export function decorateTable(table: Element): { numeric: boolean[] } {
       if (i === 0 && !numeric[0]) td.properties['data-lead'] = '';
     });
   }
-  return { numeric };
+  return { numeric, cols };
 }
 
 export function rehypeCraft(options: RehypeCraftOptions = {}) {
@@ -49,8 +49,8 @@ export function rehypeCraft(options: RehypeCraftOptions = {}) {
       if (!parent || typeof index !== 'number') return;
       if (tables && node.tagName === 'table' && (parent as Element).tagName !== 'craft-tablewrap') {
         node.properties.className = ['craft-table'];
-        decorateTable(node);
-        const wrap: Element = { type: 'element', tagName: 'craft-tablewrap', properties: {}, children: [node] };
+        const { cols } = decorateTable(node);
+        const wrap: Element = { type: 'element', tagName: 'craft-tablewrap', properties: { cols: String(cols) }, children: [node] };
         (parent.children as ElementContent[])[index] = wrap;
         return SKIP;
       }
