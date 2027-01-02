@@ -30,12 +30,20 @@ export function decorateTable(table: Element): { numeric: boolean[]; cols: numbe
     const texts = cells.map((c) => toString(c).trim()).filter(Boolean);
     numeric[i] = texts.length > 0 && texts.every((t) => parseNumber(t) !== null);
   }
-  if (headRow) headRow.children.filter((c): c is Element => isElement(c)).forEach((th, i) => { if (numeric[i]) th.properties['data-num'] = ''; });
+  const primary = numeric[0] ? -1 : 0;
+  const metric = numeric.findIndex(Boolean);
+  if (headRow) headRow.children.filter((c): c is Element => isElement(c)).forEach((th, i) => {
+    if (numeric[i]) th.properties['data-num'] = '';
+    th.properties['data-align'] = numeric[i] ? 'right' : 'left';
+  });
   for (const r of bodyRows) {
     r.children.filter((c): c is Element => isElement(c)).forEach((td, i) => {
       if (headers[i]) td.properties['data-label'] = headers[i] as string;
       if (numeric[i]) td.properties['data-num'] = '';
-      if (i === 0 && !numeric[0]) td.properties['data-lead'] = '';
+      td.properties['data-align'] = numeric[i] ? 'right' : 'left';
+      if (i === primary) { td.properties['data-lead'] = ''; td.properties['data-primary'] = ''; }
+      if (i === metric) td.properties['data-metric'] = '';
+      if (i !== primary && i !== metric) td.properties['data-meta'] = '';
     });
   }
   return { numeric, cols };

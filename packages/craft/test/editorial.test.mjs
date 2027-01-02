@@ -10,19 +10,30 @@ import { EvidenceTabs, DotPlot, InteractiveDataTable } from '../dist/client/inde
 test('EditorialHero keeps a plain H1 and answer slots', () => {
   const html = renderToStaticMarkup(h(EditorialHero, {
     eyebrow: 'Index · 2 Jan 2027',
-    title: 'Reddit is cited in 8.68% of answers',
+    title: 'Reddit leads the cited-source index',
     deck: 'Equal-engine rate across six engines. Methodology sits below the answer.',
-    verdict: 'Reddit leads the cited-source index.',
-    stat: '8.68%',
+    verdict: 'YouTube is second at 8.08%.',
+    stat: { value: '8.68%', label: 'of answers cite reddit.com' },
     cta: h('a', { href: '/index' }, 'Open the index'),
   }));
   assert.match(html, /<header class="craft-hero">/);
-  assert.match(html, /<h1>Reddit is cited in 8\.68% of answers<\/h1>/);
+  assert.match(html, /<h1>Reddit leads the cited-source index<\/h1>/);
   assert.match(html, /craft-hero__deck/);
-  assert.match(html, /craft-hero__verdict">Reddit leads the cited-source index/);
-  assert.match(html, /craft-hero__stat">8\.68%/);
+  assert.match(html, /craft-hero__verdict">YouTube is second at 8\.08%\./);
+  assert.match(html, /craft-hero__stat-value">8\.68%/);
+  assert.match(html, /craft-hero__stat-label">of answers cite reddit\.com/);
   assert.match(html, /craft-hero__cta"><a href="\/index">Open the index<\/a>/);
   assert.doesNotMatch(html, /<h1>[^<]*<span/);
+});
+
+test('EditorialHero drops a verdict that restates the H1 or the stat', () => {
+  const html = renderToStaticMarkup(h(EditorialHero, {
+    title: 'Reddit leads the cited-source index',
+    verdict: 'Reddit leads the cited-source index.',
+    stat: '8.68%',
+  }));
+  assert.doesNotMatch(html, /craft-hero__verdict/);
+  assert.match(html, /craft-hero__stat-value">8\.68%/);
 });
 
 test('Disclosure uses native details/summary and stays closed by default', () => {
@@ -94,6 +105,25 @@ test('DotPlot SSR includes an accessible summary and canvas', () => {
   assert.match(html, /<canvas /);
   assert.match(html, /2 points: Stripe \(1, 2\); Adyen \(3, 4\)/);
   assert.match(html, /craft-dotplot-fallback/);
+});
+
+test('DataTable infers numeric alignment and marks primary, metric, and hideOnMobile', () => {
+  const html = renderToStaticMarkup(h(DataTable, {
+    ranked: true,
+    columns: [
+      { key: 'source', header: 'Source', primary: true },
+      { key: 'rate', header: 'Rate', metric: true },
+      { key: 'runs', header: 'Runs' },
+      { key: 'confidence', header: 'Confidence', hideOnMobile: true },
+    ],
+    rows: [{ source: 'reddit.com', rate: '8.68%', runs: 3157, confidence: 'A' }],
+    initialRows: 0,
+  }));
+  assert.match(html, /data-primary=""[^>]*>reddit\.com/);
+  assert.match(html, /data-metric=""[^>]*>8\.68%/);
+  assert.match(html, /data-align="right"[^>]*>8\.68%/);
+  assert.match(html, /data-hide-mobile=""[^>]*>A/);
+  assert.match(html, /<th[^>]*data-align="right"[^>]*>Rate<\/th>/);
 });
 
 test('InteractiveDataTable paginates at 25 rows by default', () => {

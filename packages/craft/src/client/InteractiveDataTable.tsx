@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import type { Column } from '../table/DataTable.js';
+import { resolveColumns } from '../table/columns.js';
 
 export interface InteractiveColumn<T> extends Column<T> {
   sortable?: boolean;
@@ -167,7 +168,7 @@ export function InteractiveDataTable<T extends Record<string, unknown>>({
     setPage(1);
   };
 
-  const leadIndex = columns.findIndex((c) => c.lead) >= 0 ? columns.findIndex((c) => c.lead) : columns.findIndex((c) => !c.num);
+  const resolved = resolveColumns(columns, rows).map((r, i) => ({ ...columns[i], ...r }));
   const style = stickyTop ? ({ '--craft-sticky-top': stickyTop } as CSSProperties) : undefined;
 
   return (
@@ -272,18 +273,19 @@ export function InteractiveDataTable<T extends Record<string, unknown>>({
           <thead>
             <tr>
               {ranked ? (
-                <th scope="col" className="craft-table__rank" aria-label="Rank">
+                <th scope="col" className="craft-table__rank" aria-label="Rank" data-align="right">
                   #
                 </th>
               ) : null}
-              {columns.map((c) => {
+              {resolved.map((c) => {
                 const active = sort?.key === c.key;
                 const ariaSort = c.sortable ? (active ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none') : undefined;
                 return (
                   <th
                     key={c.key}
                     scope="col"
-                    data-num={c.num ? '' : undefined}
+                    data-num={c.numeric ? '' : undefined}
+                    data-align={c.align}
                     aria-sort={ariaSort}
                     style={c.width ? { width: c.width } : undefined}
                   >
@@ -320,11 +322,11 @@ export function InteractiveDataTable<T extends Record<string, unknown>>({
                 return (
                   <tr key={rowKey ? rowKey(row, absIndex) : absIndex} data-hl={highlight?.(row, absIndex) ? '' : undefined}>
                     {ranked ? (
-                      <td className="craft-table__rank" data-label="Rank">
+                      <td className="craft-table__rank" data-label="Rank" data-rank="">
                         {absIndex + 1}
                       </td>
                     ) : null}
-                    {columns.map((c, ci) => {
+                    {resolved.map((c) => {
                       const raw = row[c.key];
                       const content = c.render ? c.render(row, absIndex) : text(raw);
                       const barMax = typeof c.bar === 'object' ? c.bar.max : max;
@@ -337,12 +339,18 @@ export function InteractiveDataTable<T extends Record<string, unknown>>({
                             aria-hidden="true"
                           />
                         ) : null;
+                      const meta = !c.primary && !c.metric;
                       return (
                         <td
                           key={c.key}
                           data-label={c.label ?? (typeof c.header === 'string' ? c.header : undefined)}
-                          data-num={c.num ? '' : undefined}
-                          data-lead={ci === leadIndex ? '' : undefined}
+                          data-num={c.numeric ? '' : undefined}
+                          data-align={c.align}
+                          data-lead={c.primary ? '' : undefined}
+                          data-primary={c.primary ? '' : undefined}
+                          data-metric={c.metric ? '' : undefined}
+                          data-meta={meta ? '' : undefined}
+                          data-hide-mobile={c.hideOnMobile ? '' : undefined}
                         >
                           {bar}
                           {content}

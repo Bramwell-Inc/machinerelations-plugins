@@ -8,6 +8,6 @@ export type { RehypeCraftOptions } from './rehype.js';
 export { Article, Callout, PullQuote, Figure, Stat, StatRow, StatsBlock, TableWrap } from './components.js';
 export type { ArticleProps, CalloutProps, CalloutKind, PullQuoteProps, FigureProps, StatProps, StatRowProps, TableWrapProps } from './components.js';
 export { EditorialHero } from './hero.js';
-export type { EditorialHeroProps } from './hero.js';
+export type { EditorialHeroProps, EditorialHeroStat } from './hero.js';
 export { Disclosure } from './disclosure.js';
 export type { DisclosureProps } from './disclosure.js';

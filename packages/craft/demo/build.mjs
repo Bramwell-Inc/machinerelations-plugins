@@ -17,6 +17,29 @@ const oldCss = `/* 0.3.1 structural base, reconstructed for the before page */
 .craft-table{width:100%;border-collapse:collapse}
 `;
 
+const brand = `
+  :root {
+    --demo-ground: #f4efe6;
+    --demo-ink: #1c1915;
+    --demo-muted: #5e574c;
+    --demo-accent: #9a3412;
+    --demo-surface: #fffdf8;
+    --demo-rule: #e0d5c4;
+    --craft-font-display: "Palatino Linotype", Palatino, "Iowan Old Style", Georgia, serif;
+    --craft-font-body: "Segoe UI", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  }
+  html, body { margin: 0; background: var(--demo-ground); color: var(--demo-ink); }
+  body { font: 16px/1.5 var(--craft-font-body); }
+  .demo-nav { display: flex; flex-wrap: wrap; gap: 0.25rem 0.5rem; padding: 0.75rem 1.25rem; border-bottom: 1px solid var(--demo-rule); background: var(--demo-surface); }
+  .demo-nav a { color: var(--demo-ink); text-decoration: none; }
+  main { padding: 0 1.25rem 3.5rem; max-width: 72rem; }
+  .craft-hero h1, .craft-hero__stat-value { font-family: var(--craft-font-display); }
+  .craft-hero__eyebrow, .craft-hero__stat-label, .craft-table caption { color: var(--demo-muted); }
+  .craft-hero a, .craft-table a, .demo-nav a:hover { color: var(--demo-accent); }
+  .craft-table { background: var(--demo-surface); }
+  .craft-show-more { color: var(--demo-accent); }
+`;
+
 const rows = Array.from({ length: 80 }, (_, i) => ({
   rank: i + 1,
   source: `source-${String(i + 1).padStart(2, '0')}.example`,
@@ -28,12 +51,12 @@ const rows = Array.from({ length: 80 }, (_, i) => ({
 }));
 
 const columns = [
-  { key: 'source', header: 'Source', render: (r) => h('a', { href: `#${r.source}` }, r.source) },
-  { key: 'type', header: 'Source type' },
-  { key: 'rate', header: 'Equal-engine rate', num: true },
-  { key: 'runs', header: 'Cited runs', num: true },
+  { key: 'source', header: 'Source', primary: true, render: (r) => h('a', { href: `#${r.source}` }, r.source) },
+  { key: 'rate', header: 'Rate', num: true, metric: true },
+  { key: 'type', header: 'Type' },
+  { key: 'runs', header: 'Runs', num: true },
   { key: 'engines', header: 'Engines' },
-  { key: 'confidence', header: 'Confidence' },
+  { key: 'confidence', header: 'Conf.', hideOnMobile: true },
 ];
 
 function shell({ title, body, cssText, kind }) {
@@ -44,20 +67,16 @@ function shell({ title, body, cssText, kind }) {
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>${title}</title>
   <style>
-    :root { color-scheme: light; }
-    html, body { margin: 0; }
-    body { font: 16px/1.5 Georgia, "Times New Roman", serif; color: CanvasText; background: Canvas; }
-    .demo-nav { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; padding: 0.75rem 1rem; }
-    .demo-nav a { color: inherit; }
-    main { padding: 0 1rem 3rem; }
+    ${brand}
     ${cssText}
     ${kind === 'before' ? `
       h1 span { display: inline; }
       .tiny a, .tiny button { font-size: 12px; line-height: 16px; padding: 0; min-height: 0; min-width: 0; }
       .wide { min-width: 720px; }
-      .intro { max-width: 90ch; }
+      .intro { max-width: 90ch; color: var(--demo-muted); }
+      .craft-table th { text-align: center; }
     ` : `
-      .demo-nav a, .demo-nav button { min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; justify-content: center; }
+      .demo-nav a, .demo-nav button { min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; justify-content: center; padding-inline: 0.5rem; }
     `}
   </style>
 </head>
@@ -97,10 +116,10 @@ const afterMarkup = renderToStaticMarkup(
   h('div', { id: 'answer' },
     h(EditorialHero, {
       eyebrow: 'Machine Relations Index · 2 Jan 2027',
-      title: 'Reddit is cited in 8.68% of answers',
-      deck: 'Equal-engine rate across six engines. The ranking is the answer; method sits below.',
-      verdict: 'Reddit leads the cited-source index.',
-      stat: '8.68%',
+      title: 'Reddit leads the cited-source index',
+      deck: 'Equal-engine rate across six engines. The ranking is the record; method sits below.',
+      verdict: 'YouTube is second at 8.08%.',
+      stat: { value: '8.68%', label: 'of answers cite reddit.com' },
       cta: h('a', { href: '#table' }, 'See the ranking'),
     }),
     h('div', { id: 'table' },
@@ -114,7 +133,7 @@ const afterMarkup = renderToStaticMarkup(
     h('div', { id: 'chart' },
       h(ChartFrame, {
         title: 'Citation rate, top sources',
-        summary: 'Reddit 8.68 percent; the next source is lower. Full ranking is in the table.',
+        summary: 'Reddit 8.68 percent; YouTube is second. Full ranking is in the table.',
         note: 'Each dot is one source. The table is the accessible record.',
       }, h('p', null, 'Dot plot renders on the client; this frame carries the text summary.')),
     ),

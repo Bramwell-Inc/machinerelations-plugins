@@ -54,7 +54,7 @@ test('data table marks numerics, leads and highlights', () => {
   }));
   assert.match(html, /data-collapse="cards" data-sticky="" data-cols="3"/);
   assert.match(html, /<caption><span class="craft-kicker">Release 2026-12<\/span>Cited domains<\/caption>/);
-  assert.match(html, /<td class="craft-table__rank" data-label="Rank">1<\/td><td data-label="Domain" data-lead="">reddit\.com<\/td><td data-label="Rate" data-num=""><span class="craft-bar" style="--w:62%" aria-hidden="true"><\/span>6\.2<\/td>/);
+  assert.match(html, /<td class="craft-table__rank" data-label="Rank" data-rank="">1<\/td><td data-label="Domain" data-align="left" data-lead="" data-primary="">reddit\.com<\/td><td data-label="Rate" data-num="" data-align="right" data-metric=""><span class="craft-bar" style="--w:62%" aria-hidden="true"><\/span>6\.2<\/td>/);
   assert.match(html, /<tr data-hl=""><td class="craft-table__rank"/);
 });
 

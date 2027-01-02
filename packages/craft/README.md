@@ -20,10 +20,11 @@ import { EvidenceTabs, DotPlot } from '@bramwell/craft/client';
 import '@bramwell/craft/craft.css';
 ```
 
-- `EditorialHero`: slots for eyebrow, plain-text `title` (rendered as the H1), deck (clamped to two lines), verdict or key stat, and CTA. Keep the answer in the first 390×844 screen.
+- `EditorialHero`: slots for eyebrow, plain-text `title` (rendered as the H1), deck (clamped to two lines, max 42rem), optional verdict, key figure, and CTA. State the answer once. If the H1 is already the verdict, omit `verdict`. A string verdict that restates the title or the stat is dropped. Pass `stat` as `{ value, label }` so the figure is a large tabular number with a short label. Keep the answer in the first 390×844 screen.
 - `Disclosure`: native `<details>` / `<summary>` for methodology, caveats, provenance, archives, and secondary tables. Place it below the primary answer.
 - `EvidenceTabs`: keyboard-accessible tabs for the same secondary material.
-- `DataTable`: `initialRows` defaults to 25, with an accessible show-more control. Pass `initialRows={0}` to restore unbounded rendering. Below 640px, tables with more than three columns collapse to cards unless `collapse="scroll"`.
+- `DataTable`: `initialRows` defaults to 25, with an accessible show-more control. Pass `initialRows={0}` to restore unbounded rendering. Text columns left-align; numeric columns right-align, inferred from the data when `num` / `numeric` is omitted. Headers follow the column. Below 640px, tables with more than three columns collapse to compact cards: rank + `primary` link and `metric` on the title line, remaining fields as a two-column label/value grid, `hideOnMobile` for low-value columns. `collapse="scroll"` opts out.
+
 - `ChartFrame` + `DotPlot`: figure chrome and a canvas scatter with a text summary fallback.
 
 `InteractiveDataTable` paginates at 25 rows by default. Pass `initialRows={0}` or an explicit `pageSize` to change that.
