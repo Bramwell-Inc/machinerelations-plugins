@@ -21,6 +21,9 @@
     --craft-rhythm: 1.5;
     --craft-leading: 1.5;
     --craft-leading-tight: 1.2;
+    --craft-text: 1rem;
+    --craft-text-table: 1rem;
+    --craft-card-pad: 0.75rem;
     --craft-hero-gap: var(--craft-space-3);
   }
 }

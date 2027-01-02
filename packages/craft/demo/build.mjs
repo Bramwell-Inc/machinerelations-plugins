@@ -43,7 +43,7 @@ const brand = `
 const rows = Array.from({ length: 80 }, (_, i) => ({
   rank: i + 1,
   source: `source-${String(i + 1).padStart(2, '0')}.example`,
-  type: i % 2 ? 'Editorial publication' : 'Community platform',
+  type: i % 2 ? 'Editorial' : 'Community',
   rate: `${(8.68 - i * 0.08).toFixed(2)}%`,
   runs: 3200 - i * 27,
   engines: '6 of 6',
