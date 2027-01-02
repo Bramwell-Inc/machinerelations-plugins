@@ -4,9 +4,26 @@
     --craft-font-display: inherit;
     --craft-font-body: inherit;
     --craft-font-mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
-    --craft-measure: 68ch;
+    --craft-measure: 65ch;
     --craft-ease: cubic-bezier(0.22, 1, 0.36, 1);
     --craft-dur: 180ms;
     --craft-dur-slow: 360ms;
+    --touch-min: 44px;
+    --craft-touch-min: var(--touch-min);
+    --craft-space-1: 0.25rem;
+    --craft-space-2: 0.5rem;
+    --craft-space-3: 0.75rem;
+    --craft-space-4: 1rem;
+    --craft-space-5: 1.5rem;
+    --craft-space-6: 2rem;
+    --craft-space-7: 3rem;
+    --craft-space-8: 4rem;
+    --craft-rhythm: 1.5;
+    --craft-leading: 1.5;
+    --craft-leading-tight: 1.2;
+    --craft-text: 1rem;
+    --craft-text-table: 1rem;
+    --craft-card-pad: 0.75rem;
+    --craft-hero-gap: var(--craft-space-3);
   }
 }

@@ -21,4 +21,15 @@ test('headless stylesheets carry zero opinionated visual skinning', () => {
   assert.match(base, /\.craft-heat \{/);
   assert.match(base, /@media \(max-width: 639\.98px\)/);
   assert.match(base, /@media \(prefers-reduced-motion: reduce\)/);
+  assert.match(tokens, /--touch-min:\s*44px/);
+  assert.match(tokens, /--craft-measure:\s*65ch/);
+  assert.match(tokens, /--craft-space-4:/);
+  assert.match(tokens, /--craft-text:\s*1rem/);
+  assert.match(tokens, /--craft-text-table:\s*1rem/);
+  assert.match(base, /\.craft-hero__deck \{[\s\S]*font-size:\s*var\(--craft-text\)/);
+  assert.match(base, /grid-template-columns:\s*repeat\(3, minmax\(0, 1fr\)\)/);
+  assert.match(base, /@media \(max-width: 339\.98px\)/);
+  assert.match(base, /font-variant-numeric:\s*tabular-nums/);
+  assert.match(base, /min-height:\s*var\(--touch-min\)/);
+  assert.match(base, /:not\(\[data-cols="3"\]\)/);
 });

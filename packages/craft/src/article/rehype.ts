@@ -17,7 +17,7 @@ export function slug(text: string): string {
   return dashed.slice(start, end).slice(0, 80);
 }
 
-export function decorateTable(table: Element): { numeric: boolean[] } {
+export function decorateTable(table: Element): { numeric: boolean[]; cols: number } {
   const rows: Element[] = [];
   visit(table, 'element', (el) => { if (el.tagName === 'tr') rows.push(el); });
   const headRow = rows.find((r) => r.children.some((c) => isElement(c, 'th')));
@@ -30,15 +30,23 @@ export function decorateTable(table: Element): { numeric: boolean[] } {
     const texts = cells.map((c) => toString(c).trim()).filter(Boolean);
     numeric[i] = texts.length > 0 && texts.every((t) => parseNumber(t) !== null);
   }
-  if (headRow) headRow.children.filter((c): c is Element => isElement(c)).forEach((th, i) => { if (numeric[i]) th.properties['data-num'] = ''; });
+  const primary = numeric[0] ? -1 : 0;
+  const metric = numeric.findIndex(Boolean);
+  if (headRow) headRow.children.filter((c): c is Element => isElement(c)).forEach((th, i) => {
+    if (numeric[i]) th.properties['data-num'] = '';
+    th.properties['data-align'] = numeric[i] ? 'right' : 'left';
+  });
   for (const r of bodyRows) {
     r.children.filter((c): c is Element => isElement(c)).forEach((td, i) => {
       if (headers[i]) td.properties['data-label'] = headers[i] as string;
       if (numeric[i]) td.properties['data-num'] = '';
-      if (i === 0 && !numeric[0]) td.properties['data-lead'] = '';
+      td.properties['data-align'] = numeric[i] ? 'right' : 'left';
+      if (i === primary) { td.properties['data-lead'] = ''; td.properties['data-primary'] = ''; }
+      if (i === metric) td.properties['data-metric'] = '';
+      if (i !== primary && i !== metric) td.properties['data-meta'] = '';
     });
   }
-  return { numeric };
+  return { numeric, cols };
 }
 
 export function rehypeCraft(options: RehypeCraftOptions = {}) {
@@ -49,8 +57,8 @@ export function rehypeCraft(options: RehypeCraftOptions = {}) {
       if (!parent || typeof index !== 'number') return;
       if (tables && node.tagName === 'table' && (parent as Element).tagName !== 'craft-tablewrap') {
         node.properties.className = ['craft-table'];
-        decorateTable(node);
-        const wrap: Element = { type: 'element', tagName: 'craft-tablewrap', properties: {}, children: [node] };
+        const { cols } = decorateTable(node);
+        const wrap: Element = { type: 'element', tagName: 'craft-tablewrap', properties: { cols: String(cols) }, children: [node] };
         (parent.children as ElementContent[])[index] = wrap;
         return SKIP;
       }

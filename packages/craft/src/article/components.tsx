@@ -48,10 +48,10 @@ export function Figure({ src, alt = '', width, height, caption, wide, unnumbered
   );
 }
 
-export interface TableWrapProps { collapse?: 'cards' | 'scroll' | string; sticky?: boolean | string; children: ReactNode; className?: string }
+export interface TableWrapProps { collapse?: 'cards' | 'scroll' | string; sticky?: boolean | string; cols?: number | string; children: ReactNode; className?: string }
 /** Wraps a `<table class="craft-table">`; the hast pass produces this for every GFM table. */
-export function TableWrap({ collapse = 'cards', sticky, children, className }: TableWrapProps) {
-  return <div className={cx('craft-table-wrap', className)} data-collapse={collapse} data-sticky={flag(sticky) ? '' : undefined}>{children}</div>;
+export function TableWrap({ collapse = 'cards', sticky, cols, children, className }: TableWrapProps) {
+  return <div className={cx('craft-table-wrap', className)} data-collapse={collapse} data-sticky={flag(sticky) ? '' : undefined} data-cols={cols != null ? String(cols) : undefined}>{children}</div>;
 }
 
 export interface StatProps { value: ReactNode; label?: ReactNode; delta?: ReactNode; dir?: 'up' | 'down' | 'flat' | string; className?: string }

@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import type { Column } from '../table/DataTable.js';
+import { resolveColumns } from '../table/columns.js';
 
 export interface InteractiveColumn<T> extends Column<T> {
   sortable?: boolean;
@@ -45,6 +46,11 @@ export interface InteractiveDataTableProps<T extends Record<string, unknown>> {
   defaultSort?: { key: string; dir: 'asc' | 'desc' };
   /** Paginate visible rows on client/SSR while keeping search & facets across the full dataset. */
   pageSize?: number;
+  /**
+   * Initial visible rows when `pageSize` is omitted. Defaults to 25.
+   * Pass `0` to show every matching row (previous unbounded default).
+   */
+  initialRows?: number;
   emptyMessage?: string;
   headerActions?: ReactNode;
 }
@@ -87,9 +93,11 @@ export function InteractiveDataTable<T extends Record<string, unknown>>({
   facets,
   defaultSort,
   pageSize,
+  initialRows = 25,
   emptyMessage = 'No matching records.',
   headerActions,
 }: InteractiveDataTableProps<T>) {
+  const bound = pageSize ?? (initialRows > 0 ? initialRows : undefined);
   const [query, setQuery] = useState('');
   const [facetValues, setFacetValues] = useState<Record<string, string>>(() => {
     const init: Record<string, string> = {};
@@ -135,9 +143,9 @@ export function InteractiveDataTable<T extends Record<string, unknown>>({
     return [...filtered].sort((a, b) => compareVals(valOf(a), valOf(b), sort.dir));
   }, [filtered, sort, columns]);
 
-  const totalPages = pageSize ? Math.max(1, Math.ceil(sorted.length / pageSize)) : 1;
+  const totalPages = bound ? Math.max(1, Math.ceil(sorted.length / bound)) : 1;
   const safePage = Math.min(page, totalPages);
-  const visible = pageSize ? sorted.slice((safePage - 1) * pageSize, safePage * pageSize) : sorted;
+  const visible = bound ? sorted.slice((safePage - 1) * bound, safePage * bound) : sorted;
 
   const hasFilters = normQuery.length > 0 || Object.values(facetValues).some((v) => v !== 'all');
 
@@ -160,7 +168,7 @@ export function InteractiveDataTable<T extends Record<string, unknown>>({
     setPage(1);
   };
 
-  const leadIndex = columns.findIndex((c) => c.lead) >= 0 ? columns.findIndex((c) => c.lead) : columns.findIndex((c) => !c.num);
+  const resolved = resolveColumns(columns, rows).map((r, i) => ({ ...columns[i], ...r }));
   const style = stickyTop ? ({ '--craft-sticky-top': stickyTop } as CSSProperties) : undefined;
 
   return (
@@ -254,7 +262,7 @@ export function InteractiveDataTable<T extends Record<string, unknown>>({
         </div>
       ) : null}
 
-      <div className="craft-table-wrap craft-itable__wrap" data-collapse={collapse} data-sticky={sticky ? '' : undefined}>
+      <div className="craft-table-wrap craft-itable__wrap" data-collapse={collapse} data-sticky={sticky ? '' : undefined} data-cols={String(columns.length + (ranked ? 1 : 0))}>
         <table className="craft-table" data-craft-table="" id={id} style={style}>
           {caption || kicker ? (
             <caption>
@@ -265,18 +273,19 @@ export function InteractiveDataTable<T extends Record<string, unknown>>({
           <thead>
             <tr>
               {ranked ? (
-                <th scope="col" className="craft-table__rank" aria-label="Rank">
+                <th scope="col" className="craft-table__rank" aria-label="Rank" data-align="right">
                   #
                 </th>
               ) : null}
-              {columns.map((c) => {
+              {resolved.map((c) => {
                 const active = sort?.key === c.key;
                 const ariaSort = c.sortable ? (active ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none') : undefined;
                 return (
                   <th
                     key={c.key}
                     scope="col"
-                    data-num={c.num ? '' : undefined}
+                    data-num={c.numeric ? '' : undefined}
+                    data-align={c.align}
                     aria-sort={ariaSort}
                     style={c.width ? { width: c.width } : undefined}
                   >
@@ -309,15 +318,15 @@ export function InteractiveDataTable<T extends Record<string, unknown>>({
               </tr>
             ) : (
               visible.map((row, i) => {
-                const absIndex = pageSize ? (safePage - 1) * pageSize + i : i;
+                const absIndex = bound ? (safePage - 1) * bound + i : i;
                 return (
                   <tr key={rowKey ? rowKey(row, absIndex) : absIndex} data-hl={highlight?.(row, absIndex) ? '' : undefined}>
                     {ranked ? (
-                      <td className="craft-table__rank" data-label="Rank">
+                      <td className="craft-table__rank" data-label="Rank" data-rank="">
                         {absIndex + 1}
                       </td>
                     ) : null}
-                    {columns.map((c, ci) => {
+                    {resolved.map((c) => {
                       const raw = row[c.key];
                       const content = c.render ? c.render(row, absIndex) : text(raw);
                       const barMax = typeof c.bar === 'object' ? c.bar.max : max;
@@ -330,12 +339,18 @@ export function InteractiveDataTable<T extends Record<string, unknown>>({
                             aria-hidden="true"
                           />
                         ) : null;
+                      const meta = !c.primary && !c.metric;
                       return (
                         <td
                           key={c.key}
                           data-label={c.label ?? (typeof c.header === 'string' ? c.header : undefined)}
-                          data-num={c.num ? '' : undefined}
-                          data-lead={ci === leadIndex ? '' : undefined}
+                          data-num={c.numeric ? '' : undefined}
+                          data-align={c.align}
+                          data-lead={c.primary ? '' : undefined}
+                          data-primary={c.primary ? '' : undefined}
+                          data-metric={c.metric ? '' : undefined}
+                          data-meta={meta ? '' : undefined}
+                          data-hide-mobile={c.hideOnMobile ? '' : undefined}
                         >
                           {bar}
                           {content}
@@ -350,11 +365,11 @@ export function InteractiveDataTable<T extends Record<string, unknown>>({
         </table>
       </div>
 
-      {pageSize && totalPages > 1 ? (
+      {bound && totalPages > 1 ? (
         <div className="craft-itable__pager" role="navigation" aria-label="Table pagination">
           <span className="craft-itable__pager-info">
-            Page {safePage} of {totalPages} ({((safePage - 1) * pageSize + 1).toLocaleString('en-US')}–
-            {Math.min(safePage * pageSize, sorted.length).toLocaleString('en-US')} of {sorted.length.toLocaleString('en-US')})
+            Page {safePage} of {totalPages} ({((safePage - 1) * bound + 1).toLocaleString('en-US')}–
+            {Math.min(safePage * bound, sorted.length).toLocaleString('en-US')} of {sorted.length.toLocaleString('en-US')})
           </span>
           <div className="craft-itable__pager-btns">
             <button

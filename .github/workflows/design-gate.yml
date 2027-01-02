@@ -1,0 +1,36 @@
+# Editorial design gate for the craft demo. Site repos call actions/design-gate against their own preview URLs.
+name: Design gate
+on:
+  pull_request:
+    paths: ['packages/craft/**', 'actions/design-gate/**', '.github/workflows/design-gate.yml']
+  push:
+    branches: [main]
+    paths: ['packages/craft/**', 'actions/design-gate/**', '.github/workflows/design-gate.yml']
+permissions:
+  contents: read
+jobs:
+  design-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: packages/craft/package-lock.json
+      - run: npm ci --no-audit --no-fund
+        working-directory: packages/craft
+      - run: npm test && npm run demo
+        working-directory: packages/craft
+      - run: node --test actions/design-gate/gate.test.mjs
+      - name: Serve the after demo
+        run: |
+          npx --yes serve@14.2.4 packages/craft/demo -l 4173 &
+          for i in 1 2 3 4 5 6 7 8 9 10; do
+            curl -sf http://127.0.0.1:4173/after.html >/dev/null && break
+            sleep 1
+          done
+      - uses: ./actions/design-gate
+        with:
+          url: http://127.0.0.1:4173
+          routes: /after.html

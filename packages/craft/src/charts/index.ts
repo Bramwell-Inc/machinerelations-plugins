@@ -8,6 +8,8 @@ export { Heatmap } from './Heatmap.js';
 export type { HeatmapProps, HeatRow } from './Heatmap.js';
 export { ChartBlock } from './ChartBlock.js';
 export type { ChartBlockProps } from './ChartBlock.js';
+export { ChartFrame } from './ChartFrame.js';
+export type { ChartFrameProps } from './ChartFrame.js';
 export { Stat, StatRow } from '../article/components.js';
 export type { StatProps, StatRowProps } from '../article/components.js';
 export { fmt, niceTicks, niceLogTicks, logTransform } from './scale.js';
